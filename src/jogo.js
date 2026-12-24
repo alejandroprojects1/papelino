@@ -1,0 +1,214 @@
+// O voo: regras, câmera e telas.
+if (Mundo) (() => {
+  const $ = id => document.getElementById(id), {T} = Mundo, corpo = document.body;
+  const parado = matchMedia('(prefers-reduced-motion:reduce)');
+  const lim = (v, a, b) => Math.max(a, Math.min(b, v)), perto = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
+
+  // ---- ajustes fáceis de mexer ----
+  const RITMOS = { // tempo: segundos entre passagens. raio: tamanho do buraco do arco.
+    calmo:  {tempo: 4.8, vel: 13, raio: 3.4},
+    normal: {tempo: 3.7, vel: 17, raio: 3},
+    rapido: {tempo: 2.8, vel: 23, raio: 2.7}
+  };
+  const TOTAL = 12, LADO = 5.2, X = 9, YMIN = 2.4, YMAX = 14, VLADO = 11.5, VENTO = 4.2, VENTOS = {4: 1, 7: -1, 10: 1} // passagem: lado para onde sopra;
+
+  // Roteiro do voo: cada passagem pede um hardware (alvo) e mostra dois arcos, um certo e um errado.
+  const mistura = l => { l = [...l]; for (let i = l.length - 1; i > 0; i--) { const k = Math.random() * (i + 1) | 0; [l[i], l[k]] = [l[k], l[i]]; } return l; };
+  function roteiro() {
+    const lados = mistura(Array.from({length: TOTAL}, (_, i) => i % 2 ? 1 : -1)), tipos = mistura(Mundo.TIPOS);
+    return mistura(Hardware.lista).slice(0, TOTAL).map((alvo, i) => {
+      const outro = mistura(Hardware.lista.filter(h => Hardware.combina(alvo, h)))[0], y = 6 + Math.random() * 4.4, dy = (Math.random() - .5) * 2.4;
+      return {alvo, vento: VENTOS[i] || 0, arcos: [{hw: alvo, x: LADO * lados[i], y: y + dy / 2, tipo: tipos[i % 5]}, {hw: outro, x: -LADO * lados[i], y: y - dy / 2, tipo: tipos[(i + 2) % 5]}]};
+    });
+  }
+  const H = Hardware.dados, no = h => (H[h].a === 'a' ? 'na ' : 'no ');
+
+  const av = Mundo.aviao();
+  const S = {modo: 'inicio', ritmo: 'calmo', t: 0, x: 0, y: 8, z: 0, vx: 0, vy: 0, amassa: 0, tonto: 0, feliz: 0, pisca: 2, serie: 0, certos: 0, feitos: 0, portas: [], ventos: [], sopro: 0, rola: 0, pose: 1, cam: 0, imune: 0};
+  let vel = 13; // no início o avião só passeia
+  try { const g = localStorage.getItem('papelino.ritmo'); if (RITMOS[g]) S.ritmo = g; } catch {}
+
+  function limpa() { S.portas.forEach(p => p.arcos.forEach(a => Mundo.solta(a.g))); S.ventos.forEach(v => Mundo.cena.remove(v.g)); S.portas = []; S.ventos = []; }
+  function decola() {
+    Som.acorda(); Som.clique(); limpa();
+    const r = RITMOS[S.ritmo], passo = r.tempo * r.vel;
+    Object.assign(S, {modo: 'voo', x: 0, y: 7.5, vx: 0, vy: 0, amassa: 0, tonto: 0, serie: 0, certos: 0, feitos: 0, sopro: 0, imune: 0, r});
+    S.erros = []; S.portas = roteiro().map((p, i) => {
+      const z = S.z - 55 - i * passo;
+      if (p.vento) { const g = Mundo.ventilador(); g.position.set(-p.vento * 15, 8, z + passo * .5); g.rotation.y = p.vento * Math.PI / 2; S.ventos.push({g, z: z + passo * .5, meio: passo * .3, lado: p.vento}); }
+      return {z, alvo: p.alvo, arcos: p.arcos.map(a => { const g = Mundo.arco(a.tipo, r.raio, Hardware.peca(a.hw)); g.position.set(a.x, a.y, z); return {...a, g, gira: 0, tremor: 0}; })};
+    });
+    S.fimZ = S.portas.at(-1).z - 30;
+    corpo.classList.add('joga'); corpo.classList.remove('acabou'); $('fim').hidden = true; for (const id of ['pausa', 'manche']) $(id).hidden = true;
+    $('trilha').innerHTML = S.portas.map(() => '<i></i>').join(''); placar(); pede();
+    dica((Manche.placas().length ? 'Use o manche para voar.' : matchMedia('(pointer:coarse)').matches ? 'Arraste o dedo para voar.' : 'Use as setas para voar.'), 4);
+    document.activeElement?.blur?.();
+  }
+  function placar() {
+    $('conta').innerHTML = `${S.certos}<small> / ${S.portas.length}</small>`; $('serie').textContent = S.serie > 1 ? S.serie + ' seguidos' : '';
+    $('trilha').children[S.feitos]?.classList.add('vez');
+  }
+  function pede() { const h = S.portas[S.feitos]?.alvo; $('alvo').innerHTML = h ? `Passe ${no(h)}<b>${H[h].nome}</b>` : ''; if (h) Som.fala(`Passe ${no(h)}${H[h].nome}`); }
+  let ta, td;
+  function aviso(t) { $('aviso').textContent = t; $('aviso').classList.add('vem'); clearTimeout(ta); ta = setTimeout(() => $('aviso').classList.remove('vem'), 1300); }
+  function dica(t, s) { $('dica').textContent = t; $('dica').classList.add('vem'); clearTimeout(td); td = setTimeout(() => $('dica').classList.remove('vem'), s * 1000); }
+
+  // Errar não acaba o voo: o papel amassa, o avião desce um pouco e volta ao normal.
+  function amassa(forca) { S.amassa = Math.max(S.amassa, forca); S.tonto = .7 * forca; S.vy = -9 * forca; S.vx *= .4; Som.amassa(); }
+  function passa(p) {
+    const r = S.r.raio, i = S.feitos;
+    let a = null, d = 1e9; for (const q of p.arcos) { const k = Math.hypot(S.x - q.x, S.y - q.y); if (k < d) { d = k; a = q; } }
+    const dentro = d < r * .97, bom = dentro && a.hw === p.alvo;
+    p.arcos.forEach(q => { q.g.userData.aura.visible = false; if (!(bom && q === a)) q.some = .3; });
+    if (bom) {
+      S.serie++; S.certos++; S.feliz = 1; a.gira = 1; a.pega = 1; Som.arco(S.serie - 1);
+      if (d < r * .28) Som.mosca();
+      aviso(['Boa!', 'Isso!', 'Achou!'][i % 3]);
+      if (!parado.matches) for (let k = 0; k < 22; k++) { const g = k / 22 * Math.PI * 2; Mundo.solto(a.x + Math.cos(g) * r, a.y + Math.sin(g) * r, p.z, Math.cos(g) * 4, Math.sin(g) * 4 + 2, -vel * .75, 1.1); }
+    } else { S.serie = 0; a.tremor = 1; if (dentro) a.gira = 1; S.erros.push(p.alvo); const bateu = !dentro && d < r * 1.4; amassa(bateu ? 1 : .55); aviso(bateu ? 'Raspou!' : dentro ? `${H[a.hw].a === 'a' ? 'Essa é a' : 'Esse é o'} ${H[a.hw].nome}` : 'Quase!'); }
+    const b = $('trilha').children[i]; b?.classList.remove('vez'); b?.classList.add(bom ? 'sim' : 'nao');
+    S.feitos++; placar(); pede();
+  }
+  function acaba() {
+    S.modo = 'fim'; S.cam = 0; corpo.classList.remove('joga'); corpo.classList.add('acabou'); $('aviso').classList.remove('vem'); armaPronto = false;
+    const n = S.portas.length, c = S.certos, e = c >= n * .9 ? 3 : c >= n * .6 ? 2 : c >= n * .3 ? 1 : 0;
+    $('estrelas').innerHTML = [1, 2, 3].map(k => `<svg viewBox="0 0 24 24" class="${k <= e ? 'sim' : ''}"><path d="M12 1.8l3.1 6.5 7.1.9-5.2 4.9 1.3 7.1L12 17.7l-6.3 3.5L7 14.1 1.8 9.2l7.1-.9z"/></svg>`).join('');
+    $('ftit').textContent = ['Bom começo!', 'Bom voo!', 'Que voo!', 'Voo perfeito!'][c === n ? 3 : Math.min(e, 2)];
+    let melhor = 0; const ch = 'papelino.melhor.' + S.ritmo; try { melhor = +localStorage.getItem(ch) || 0; if (c > melhor) localStorage.setItem(ch, c); } catch {}
+    $('ftxt').textContent = `${c} de ${n} peças` + (c > melhor && melhor ? '. Novo recorde!' : melhor > c ? `. Recorde: ${melhor}` : '');
+    $('frev').textContent = S.erros.length ? 'Para rever: ' + S.erros.slice(0, 4).map(h => H[h].nome).join(', ') + (S.erros.length > 4 ? '...' : '') : '';
+    $('fim').hidden = false; $('bnovo').focus({preventScroll: true}); Som.fim(e); $('dica').classList.remove('vem');
+  }
+  function inicio() { Som.cala(); limpa(); S.modo = 'inicio'; corpo.classList.remove('joga', 'acabou'); $('fim').hidden = $('pausa').hidden = true; $('dica').classList.remove('vem'); armaPronto = false; telaInicio(); $('bjoga').focus({preventScroll: true}); }
+  function telaInicio() {
+    document.querySelectorAll('#ritmo button').forEach(b => b.setAttribute('aria-pressed', b.dataset.r === S.ritmo));
+    let m = 0; try { m = +localStorage.getItem('papelino.melhor.' + S.ritmo) || 0; } catch {} $('rec').textContent = m ? `Recorde: ${m} de ${TOTAL} peças` : '';
+  }
+  function pausa(t = '') { if (S.modo !== 'voo') return; S.modo = 'pausa'; Som.cala(); $('ptxt').textContent = t; $('pausa').hidden = false; armaPronto = false; $('bvolta').focus(); Som.voo(0); }
+  function volta() { if (S.modo !== 'pausa') return; $('pausa').hidden = true; S.modo = 'voo'; pede(); document.activeElement?.blur?.(); Som.acorda(); }
+
+  // ---- um passo do mundo ----
+  function passo(dt) {
+    S.t += dt; const voo = S.modo === 'voo';
+    vel = perto(vel, voo ? S.r.vel : 13, 2, dt); S.z -= vel * dt;
+    let e = {x: 0, y: 0};
+    if (voo) { e = Manche.ler(); if (S.tonto > 0) { S.tonto -= dt; e = {x: e.x * .25, y: e.y * .25}; } }
+    else { e.x = lim((Math.sin(S.t * .45) - S.x) * .3, -1, 1); e.y = lim((8 + Math.sin(S.t * .8) * .7 - S.y) * .4, -1, 1); }
+    // vento do ventilador
+    let sopro = 0;
+    for (const v of S.ventos) {
+      v.g.userData.helice.rotation.z += dt * 16;
+      const d = Math.abs(S.z - v.z);
+      if (d < 75 && Math.random() < dt * 26) Mundo.solto(-v.lado * 13.5, v.g.position.y + (Math.random() - .5) * 7, v.z + (Math.random() - .5) * v.meio * 1.6, v.lado * (12 + Math.random() * 5), (Math.random() - .5) * 2, 0, 1.9, .6);
+      if (d < v.meio) sopro = v.lado;
+    }
+    S.sopro = perto(S.sopro, sopro, 6, dt);
+    // O manche só tem ligado e desligado. A inércia daqui é que faz a curva ficar macia.
+    const ax = S.vx, k = e.x || e.y ? 4.2 : 3;
+    S.vx = perto(S.vx, e.x * VLADO + S.sopro * VENTO, k, dt); S.vy = perto(S.vy, e.y * VLADO * .85, k, dt);
+    S.x += S.vx * dt; S.y += S.vy * dt;
+    if (Math.abs(S.x) > X) { S.x = Math.sign(S.x) * X; S.vx *= .5; }
+    if (S.y < YMIN) { S.y = YMIN; S.vy = Math.max(0, S.vy); } if (S.y > YMAX) { S.y = YMAX; S.vy = Math.min(0, S.vy); }
+    // arcos
+    if (voo) {
+      const p = S.portas[S.feitos];
+      if (p) {
+        for (const a of p.arcos) { const u = a.g.userData.aura; u.visible = true; const dentro = Math.hypot(S.x - a.x, S.y - a.y) < S.r.raio * .9; u.material.color.setHex(dentro ? 0xffe14a : 0xffffff); u.scale.setScalar(1 + (parado.matches ? 0 : Math.sin(S.t * 7) * .012)); }
+        if (S.z <= p.z) passa(p);
+      } else if (S.z < S.fimZ) acaba();
+    }
+    S.portas.forEach((p, i) => p.arcos.forEach(a => {
+      // Só a passagem da vez mostra as peças, para não confundir. A peça certa entra no avião.
+      const q = a.g.userData.peca; q.visible = i === S.feitos || a.pega > 0 || a.some > 0;
+      if (a.some > 0) { a.some -= dt; q.scale.setScalar(Math.max(.001, .74 * a.some / .3)); } // a peça que ficou para trás encolhe e libera a vista
+      q.rotation.y = Math.sin(S.t * 1.6 + a.x) * .38; if (!a.pega) q.position.y = Math.sin(S.t * 2 + a.x) * .03;
+      if (a.pega > 0) { a.pega = Math.max(0, a.pega - dt * 2.2); q.scale.setScalar(.74 * a.pega / (a.g.scale.x / S.r.raio)); q.position.set((S.x - a.g.position.x) / a.g.scale.x, (S.y - a.g.position.y) / a.g.scale.x, (S.z - 1 - a.g.position.z) / a.g.scale.x); }
+      if (a.gira > 0) { a.gira = Math.max(0, a.gira - dt * 1.6); const k = 1 - a.gira; a.g.userData.corpo.rotation.z = k * 2; a.g.scale.setScalar(S.r.raio * (1 + k * 2.6)); }
+      if (a.tremor > 0) { a.tremor = Math.max(0, a.tremor - dt); a.g.rotation.z = Math.sin(a.tremor * 26) * .16 * a.tremor; }
+      a.g.visible = i <= S.feitos + 1 && a.g.position.z < S.z + 10;
+    }));
+    // corpo do avião
+    S.amassa = Math.max(0, S.amassa - dt * .75); S.feliz = Math.max(0, S.feliz - dt * 1.4);
+    S.rola = perto(S.rola, -S.vx / VLADO * .75, 9, dt);
+    const n = av.nave; n.position.set(S.x, S.y + Math.sin(S.t * 2.3) * .1, S.z);
+    S.pose = perto(S.pose, S.modo === 'voo' || S.modo === 'pausa' ? 0 : 1, 3, dt); // nas telas ele se mostra de cima
+    n.rotation.set(S.pose * -.46 + .16 + S.vy * .042 + Math.sin(S.t * 1.7) * .02, -S.vx * .022, S.rola + S.pose * .12 + Math.sin(S.t * 1.3) * .03 + (S.tonto > 0 ? Math.sin(S.t * 22) * .25 * S.tonto : 0), 'YXZ');
+    av.dobra(.22 + Math.sin(S.t * 11) * .035 + S.vy * -.022 + Math.abs(S.vx) * .012, (S.vx - ax) * -.35 + Math.sin(S.t * 8) * .02, S.amassa);
+    S.pisca -= dt; if (S.pisca < -.13) S.pisca = 2 + Math.random() * 3;
+    av.olhos.forEach((o, i) => { o.rotation.x = 1.12 - S.pose * .5; o.scale.set(1 + S.feliz * .16, (S.pisca < 0 ? .12 : 1) * (S.amassa > .35 ? .55 + i * .5 : 1) + S.feliz * .16, 1); o.userData.pup.position.set(lim(S.vx * .016, -.14, .14), lim(S.vy * .014, -.12, .12), 0); });
+    av.boca.scale.set(1 + S.feliz * .4, S.amassa > .35 ? -.7 : 1 + S.feliz * .6, 1);
+    Mundo.andaBits(dt); Mundo.acompanha(S.z, S.t, S.modo === 'voo' ? 24 : 170); foco(dt);
+    Som.voo(voo ? .35 + Math.hypot(S.vx, S.vy) / VLADO * .5 + Math.abs(S.sopro) * .6 : .12);
+    if (voo) Som.musica();
+  }
+
+  // ---- câmera: atrás no voo, de frente no início e no fim ----
+  const cam = Mundo.camera, A = new T.Vector3(), B = new T.Vector3(), olho = new T.Vector3(3, 11, -9), alvo = new T.Vector3(0, 8, 0);
+  function foco(dt) {
+    const pe = cam.aspect < 1, z = S.z;
+    if (S.modo === 'voo' || S.modo === 'pausa') { A.set(S.x * .82, S.y * .84 + 5, pe ? 13 : 11); B.set(S.x * .86, S.y * .88 + .9, -14); }
+    else if (S.modo === 'fim') { const g = parado.matches ? 0 : Math.sin(S.t * .5) * .45; A.set(S.x + Math.sin(g) * 8, S.y + 1.7, -Math.cos(g) * (pe ? 11 : 8)); B.set(S.x, S.y - (pe ? 1 : 1.5), 0); }
+    else if (pe) { A.set(3.4, 10, -9.6); B.set(S.x - .2, 7.6, 0); }
+    else { A.set(4.4, 9.7, -6.6); B.set(S.x + 2.9, 7.9, 0); }
+    // olho e alvo são relativos ao z do avião
+    S.cam = Math.min(1, S.cam + dt); const q = S.modo === 'voo' ? 5 : 3;
+    olho.x = perto(olho.x, A.x, q, dt); olho.y = perto(olho.y, A.y, q, dt); olho.z = perto(olho.z, A.z, q, dt);
+    alvo.x = perto(alvo.x, B.x, q, dt); alvo.y = perto(alvo.y, B.y, q, dt); alvo.z = perto(alvo.z, B.z, q, dt);
+    cam.position.set(olho.x, olho.y, olho.z + z); cam.lookAt(alvo.x, alvo.y, alvo.z + z);
+    if (S.modo === 'voo' && !parado.matches) cam.rotateZ(S.rola * .14);
+  }
+
+  // ---- manche nas telas: um botão começa. Sem botão ligado, segurar o manche para cima também ----
+  let armaPronto = false, segura = 0, tinha = 0;
+  function mancheNasTelas(dt) {
+    const ps = Manche.placas(), on = ps.length > 0; $('luz').classList.toggle('on', on); $('tmanche').textContent = on ? 'Ajustar o manche' : 'Ligar o manche';
+    if (tinha && !on && S.modo === 'voo') pausa('O manche soltou. Confira o cabo.'); tinha = on;
+    if (!$('manche').hidden) { armaPronto = false; segura = 0; return telaManche(); }
+    if (S.modo === 'voo') return;
+    const b = Manche.botao(), [x, y] = Manche.cru();
+    if (!armaPronto) { if (!b && !x && !y) armaPronto = true; segura = 0; return; }
+    segura = Math.abs(y) > .5 && Math.abs(x) < .5 ? segura + dt : 0;
+    if (b || segura > 1) { armaPronto = false; segura = 0; S.modo === 'pausa' ? volta() : decola(); }
+  }
+  const GIRO = {cima: 0, 'a direita': 90, baixo: 180, 'a esquerda': 270};
+  let ensinado = false;
+  function telaManche() {
+    const ps = Manche.placas(), antes = Manche.ensinando, s = Manche.anda(), i = s ? s.passo : -2, T_ = $('teste');
+    if (antes && !s) ensinado = true;
+    let t;
+    if (s) t = i < 0 ? 'Solte o manche e espere.' : !s.solto && !s.recado ? 'Isso! Agora solte.' : i < 4 ? `${s.recado}Empurre para ${Manche.DIR[i]}.` : 'Aperte o botão de começar.';
+    else t = Manche.bloqueado ? 'Esta página não pode ler o manche aqui. Abra o jogo direto no navegador.' : !ps.length ? 'Ligue o cabo USB. Depois mexa o manche ou aperte um botão.' : ensinado || Manche.ensinado ? 'Tudo certo! Mexa o manche: a bola vermelha segue.' : 'Achei o manche! Se a bola vermelha seguir certo, é só jogar.';
+    if ($('mtxt').textContent !== t) $('mtxt').textContent = t;
+    const pede = s && i >= 0 && i < 4 && s.solto; T_.classList.toggle('pede', !!pede); if (pede) T_.querySelector('svg').style.transform = `rotate(${GIRO[Manche.DIR[i]]}deg)`;
+    const [x, y] = s ? [0, 0] : Manche.cru(), m = Math.max(1, Math.hypot(x, y)); T_.querySelector('b').style.transform = `translate(${x / m * 2.6}rem,${-y / m * 2.6}rem)`;
+    const h = s ? [0, 1, 2, 3, 4].map(k => `<li class="${k < i ? 'ok' : ''}"></li>`).join('') : ''; if ($('passos').innerHTML !== h) $('passos').innerHTML = h;
+    $('bensina').hidden = !!s || !ps.length; $('bensina').textContent = Manche.ensinado ? 'Ensinar de novo' : 'Ensinar as direções'; $('binverte').hidden = !!s; $('bpula').hidden = i !== 4; $('bfecha').textContent = s ? 'Cancelar' : 'Pronto';
+    $('binverte').setAttribute('aria-checked', Manche.inverte);
+  }
+
+  // ---- botões da tela ----
+  $('bjoga').onclick = $('bnovo').onclick = decola; $('binicio').onclick = $('bsai').onclick = inicio; $('bpausa').onclick = () => pausa(); $('bvolta').onclick = volta;
+  document.querySelectorAll('#ritmo button').forEach(b => b.onclick = () => { S.ritmo = b.dataset.r; try { localStorage.setItem('papelino.ritmo', S.ritmo); } catch {} telaInicio(); });
+  $('bsom').setAttribute('aria-pressed', Som.ligado); $('bsom').onclick = () => $('bsom').setAttribute('aria-pressed', Som.troca());
+  $('bcheia').hidden = !document.documentElement.requestFullscreen; $('bcheia').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
+  const fechaManche = () => { if (Manche.ensinando) return Manche.cancela(); $('manche').hidden = true; armaPronto = false; $('bmanche').focus(); };
+  $('bmanche').onclick = () => { ensinado = false; $('manche').hidden = false; telaManche(); $('bfecha').focus(); };
+  $('bfecha').onclick = fechaManche; $('bensina').onclick = () => { Manche.comeca(); telaManche(); }; $('bpula').onclick = () => { Manche.pulaBotao(); ensinado = true; }; $('binverte').onclick = () => { Manche.viraVertical(); telaManche(); };
+  addEventListener('keydown', e => { if (e.repeat || (e.code !== 'Escape' && e.code !== 'KeyP')) return; if (!$('manche').hidden) fechaManche(); else S.modo === 'voo' ? pausa() : volta(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pausa(); });
+  addEventListener('pointerdown', () => Som.acorda()); addEventListener('keydown', () => Som.acorda());
+
+  // ---- laço ----
+  let ant = 0, manual = false;
+  function quadro(agora) {
+    if (!manual) {
+      const bruto = (agora - ant) / 1000, dt = lim(bruto, 0, .05); ant = agora;
+      mancheNasTelas(dt); if (S.modo !== 'pausa') passo(dt); Mundo.render(); Mundo.mede(bruto);
+    }
+    requestAnimationFrame(quadro);
+  }
+  telaInicio(); foco(9); requestAnimationFrame(quadro);
+
+  // Porta para testes.
+  window.Papelino = {S, passo, telas: mancheNasTelas, decola, render: Mundo.render, manual(v) { manual = v; }};
+})();
