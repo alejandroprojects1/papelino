@@ -5,7 +5,9 @@ Um avião de papel voa pela mesa da escola. Cada arco tem um hardware dentro. A 
 - **Jogar:** abra `index.html` no navegador. É um arquivo só e funciona sem internet.
 - **Mudar:** edite os arquivos de `src/` e rode `node montar.mjs`.
 - **Velocidade e tamanho dos arcos:** `RITMOS`, no começo de `src/jogo.js`.
+- **Cenário:** `src/cenario.js`. As listas `CHAO` e `CEU` dizem o que fica onde.
 - **Peças de hardware:** `src/hardware.js`.
+- **Som:** `src/som.js`. Música, vento e a voz de cada hardware nascem por código, sem arquivos de áudio.
 - **Manche:** `src/manche.js`. Lê eixos, botões ou "hat" e guarda o que foi ensinado no navegador.
 
 Peças de terceiros, em `src/lib/`: three.js (licença MIT) e letra Gabarito (licença OFL).
