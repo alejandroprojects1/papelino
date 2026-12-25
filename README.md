@@ -15,7 +15,7 @@ Um avião de papel voa pela mesa da escola. Cada arco tem um hardware dentro. A 
 - **Arcos que se mexem:** `balanca`, em `RITMOS`. **Hora do dia:** `HORAS`, em `src/cenario.js`.
 - **Aviões:** simples, turbinado e borboleta, em `src/mundo.js` (`folhas`, `aviaoGeo` e `aviao`). Todos voam igual.
 - **Cenário:** `src/cenario.js`. As listas `CHAO` e `CEU` dizem o que fica onde. O céu tem só nuvens, para o jogo aparecer bem. `vagas` espalha árvores e flores.
-- **Peças de hardware:** `src/hardware.js`.
+- **Peças de hardware:** `src/hardware.js`. Cada uma tem duas versões: a completa, nos arcos, e a leve, no cenário (`leve`). O tamanho dentro do arco é `PECA`, em `src/mundo.js`.
 - **Som:** `src/som.js`. Só efeitos, sem música, e nascem por código, sem arquivos de áudio.
 - **Voz:** só diz qual hardware pegar ("Passe no mouse"). São frases curtas em `src/voz/`, uma por peça, com o mesmo nome usado em `src/hardware.js`. Peça sem arquivo fica sem voz. Foram geradas com o modelo livre Kokoro-82M (voz `pf_dora`, velocidade 0,92).
 - **Manche:** `src/manche.js`. Lê eixos, botões ou "hat" e guarda o que foi ensinado no navegador.

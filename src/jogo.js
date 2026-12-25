@@ -259,9 +259,9 @@ if (Mundo) (() => {
     S.portas.forEach((p, i) => p.arcos.forEach(a => {
       // Só a passagem da vez mostra as peças, para não confundir. A peça certa entra no avião.
       const q = a.g.userData.peca; q.visible = i === S.feitos || a.pega > 0 || a.some > 0;
-      if (a.some > 0) { a.some -= dt; q.scale.setScalar(Math.max(.001, .74 * a.some / .3)); } // a peça que ficou para trás encolhe e libera a vista
+      if (a.some > 0) { a.some -= dt; q.scale.setScalar(Math.max(.001, Mundo.PECA * a.some / .3)); } // a peça que ficou para trás encolhe e libera a vista
       q.rotation.y = Math.sin(S.t * 1.6 + a.x) * .38; if (!a.pega) q.position.y = Math.sin(S.t * 2 + a.x) * .03;
-      if (a.pega > 0) { a.pega = Math.max(0, a.pega - dt * 2.2); q.scale.setScalar(.74 * a.pega / (a.g.scale.x / S.r.raio)); q.position.set((S.x - a.g.position.x) / a.g.scale.x, (S.y - a.g.position.y) / a.g.scale.x, (S.z - 1 - a.g.position.z) / a.g.scale.x); }
+      if (a.pega > 0) { a.pega = Math.max(0, a.pega - dt * 2.2); q.scale.setScalar(Mundo.PECA * a.pega / (a.g.scale.x / S.r.raio)); q.position.set((S.x - a.g.position.x) / a.g.scale.x, (S.y - a.g.position.y) / a.g.scale.x, (S.z - 1 - a.g.position.z) / a.g.scale.x); }
       if (a.gira > 0) { a.gira = Math.max(0, a.gira - dt * 1.6); const k = 1 - a.gira; a.g.userData.corpo.rotation.z = k * 2; a.g.scale.setScalar(S.r.raio * (1 + k * 2.6)); }
       if (a.tremor > 0) { a.tremor = Math.max(0, a.tremor - dt); a.g.rotation.z = Math.sin(a.tremor * 26) * .16 * a.tremor; }
       if (a.fecha > 0) { a.fecha -= dt * 3; a.g.scale.setScalar(S.r.raio * Math.max(.001, a.fecha)); if (a.fecha <= 0) a.fechou = 1; }

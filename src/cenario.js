@@ -18,15 +18,15 @@ const Cenario = Mundo && (() => {
   }
 
   // ---- peças do aeroporto ----
-  const deHardware = (id, extra) => () => { const p = Hardware.dados[id].faz(); extra?.(p); return p; };
-  const deitado = id => () => new Pecas().junto(Hardware.dados[id].faz(), 0, 0, 0, -G);
+  const deHardware = (id, extra) => () => { const p = Hardware.dados[id].faz(1); extra?.(p); return p; };
+  const deitado = id => () => new Pecas().junto(Hardware.dados[id].faz(1), 0, 0, 0, -G);
   const lapis = (cor, h) => new Pecas().por(cil(.34, .34, h, 6), cor, 0, h / 2 + 1).por(cil(.03, .34, 1.1, 6), COR.pau, 0, h + 1.5).por(cil(.02, .12, .34, 6), COR.grafite, 0, h + 1.9).por(cil(.36, .36, .4, 10), COR.metal, 0, .8).por(cil(.34, .34, .6, 10), COR.rosa, 0, .3);
   const P = {
     // hardware gigante
     monitor: deHardware('monitor', p => { p.por(caixa(1.62, .96, .04), 0x0e3b2e, 0, .27, .12); for (const r of [.14, .28, .42]) p.por(new T.TorusGeometry(r, .012, 4, 28), 0x37e08a, 0, .27, .145); p.por(caixa(.42, .025, .02), 0x37e08a, .17, .4, .15, 0, 0, .65).por(cil(.035, .035, .02, 10), COR.amar, -.18, .42, .15, G).por(cil(.035, .035, .02, 10), COR.verm, .22, .12, .15, G); p.por(caixa(1.1, .7, .14), CINZA, 0, .25, -.1).por(cil(.12, .12, .03, 20), COR.branco, 0, .42, -.18, G); for (let i = 0; i < 5; i++) p.por(caixa(.7, .025, .02), COR.tinta, 0, .2 - i * .06, -.175); }), // radar na frente; tampa com respiro atrás
     gabinete: deHardware('gabinete'), som: deHardware('som'), impressora: deHardware('impressora'), notebook: deHardware('notebook'), webcam: deHardware('webcam'), pendrive: deHardware('pendrive'), fone: deHardware('fone'), microfone: deHardware('microfone'),
     teclado: deitado('teclado'), mouse: deitado('mouse'),
-    heliponto: () => new Pecas().junto(Hardware.dados.processador.faz(), 0, 0, 0, -G).por(caixa(.12, .06, .56), COR.tinta, -.18, .16).por(caixa(.12, .06, .56), COR.tinta, .18, .16).por(caixa(.36, .06, .12), COR.tinta, 0, .16),
+    heliponto: () => new Pecas().junto(Hardware.dados.processador.faz(1), 0, 0, 0, -G).por(caixa(.12, .06, .56), COR.tinta, -.18, .16).por(caixa(.12, .06, .56), COR.tinta, .18, .16).por(caixa(.36, .06, .12), COR.tinta, 0, .16),
     roteador() { const p = new Pecas().por(caixa(1.8, .3, 1), COR.tinta, 0, .15); for (const x of [-.75, 0, .75]) p.por(cil(.05, .07, 1.2, 8), CINZA, x, .85, -.4, 0, 0, x * -.25); for (let i = 0; i < 4; i++) p.por(cil(.05, .05, .04, 10), i ? COR.verde : COR.amar, -.5 + i * .2, .18, .51, G); return p; },
     // aviação
     torre() { const p = new Pecas().usa(MAT.CARTOLINA).por(cil(1.5, 2, 11, 24), COR.branco, 0, 5.5).por(cil(1.86, 1.92, 1.6, 24), COR.verm, 0, 2.6).por(cil(1.66, 1.72, 1.6, 24), COR.verm, 0, 6.4).usa().por(TAMPA, COR.azul, 0, 11.6, 0, 0, 0, 0, 2.7).por(cil(3, 2.3, 2, 10), 0x8fdcff, 0, 13.7).por(TAMPA, COR.verm, 0, 15.6, 0, 0, 0, 0, 3).por(cil(.08, .1, 3, 6), COR.branco, 0, 18).por(bola(.32, 10), COR.amar, 0, 19.6); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; p.por(caixa(.16, 2, .16), COR.branco, Math.sin(a) * 2.62, 13.7, Math.cos(a) * 2.62); } return p; },

@@ -50,7 +50,7 @@ const Mundo = (() => {
     const t = new T.DataArrayTexture(d, LADO, LADO, n); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
   })();
   const camada = {[COR.pau]: MADEIRA, 0xb8692e: MADEIRA, 0xc67f3a: MADEIRA, 0xf0c485: MADEIRA, [COR.papel]: FOLHAS, 0xffffff: ALGODAO, [COR.metal]: METAL, 0xdfe5ea: METAL, 0xc98f52: PAPELAO};
-  function comTextura(m, contorno = 0) { // contorno: o céu refletido na beirada das peças que brilham
+  function comTextura(m, contorno = 0, vitrine = false) { // vitrine: reflexo de janela e partes acesas, para as peças dos arcos; contorno: o céu refletido na beirada das peças que brilham
     m.onBeforeCompile = s => {
       s.uniforms.pilha = {value: pilha};
       s.vertexShader = 'attribute vec3 grao; varying vec3 vGrao;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vGrao = grao;');
@@ -58,10 +58,14 @@ const Mundo = (() => {
         .replace('#include <color_fragment>', '#include <color_fragment>\n vec2 toque = texture(pilha, vec3(vGrao.xy, floor(vGrao.z + .5))).rg * 1.992; diffuseColor.rgb *= toque.r;')
         .replace('#include <specularmap_fragment>', 'float specularStrength = toque.g;');
       if (contorno) s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `outgoingLight += vec3(.62, .74, 1.) * (${contorno.toFixed(2)} * toque.g * pow(1. - abs(dot(normal, normalize(vViewPosition))), 3.));\n#include <opaque_fragment>`);
+      if (vitrine) s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `vec3 rf = reflect(-normalize(vViewPosition), normal); float janela = smoothstep(.3, .42, rf.y) * smoothstep(.86, .74, rf.y) * smoothstep(.46, .36, abs(rf.x + .22));
+ outgoingLight += (vec3(.6, .75, 1.) * .1 * smoothstep(-.1, .9, rf.y) + .3 * janela) * toque.g; outgoingLight = mix(outgoingLight, vColor.rgb * 1.04, step(7.5, vGrao.z));
+#include <opaque_fragment>`);
     };
-    m.customProgramCacheKey = () => 'pecas' + contorno; return m;
+    m.customProgramCacheKey = () => 'pecas' + contorno + vitrine; return m;
   }
   const plast = comTextura(new T.MeshPhongMaterial({vertexColors: true, shininess: 55, specular: 0x4a4a4a, side: T.DoubleSide}), .5);
+  const vitrine = comTextura(new T.MeshPhongMaterial({vertexColors: true, shininess: 80, specular: 0x5a5a5a, side: T.DoubleSide}), .55, true), PECA = .86; // PECA: tamanho do hardware dentro do arco
   const o3 = new T.Object3D(), cx = new T.Color();
   class Pecas {
     constructor(dens = .3) { this.g = []; this.dens = dens; this.mat = null; } // dens: quantas vezes a textura cabe em uma unidade
@@ -108,7 +112,7 @@ const Mundo = (() => {
   function arco(tipo, raio, peca) {
     const g = new T.Group(), corpo = (moldes[tipo] ||= ARCOS[tipo]()).clone();
     const aura = new T.Mesh(AURA, new T.MeshBasicMaterial({color: 0xffffff, fog: false})); aura.visible = false;
-    peca.scale.setScalar(.74); g.add(corpo, aura, peca);
+    peca.scale.setScalar(PECA); peca.rotation.x = .1; g.add(corpo, aura, peca);
     g.scale.setScalar(raio); g.userData = {corpo, aura, peca}; cena.add(g); return g;
   }
   function solta(g) { cena.remove(g); g.traverse(m => { if (m.isMesh && m.geometry === AURA) m.material.dispose(); }); }
@@ -300,5 +304,5 @@ const Mundo = (() => {
     } else if (boas > 6 && nivel > 0 && voltas < 2) { voltas++; muda(nivel - 1); }
   }
 
-  return {T, COR, Pecas, caixa, cil, bola, giro, tela, TAMPA: TAMPALEVE, MAT: {PLASTICO, MADEIRA, FOLHAS, ALGODAO, METAL, PAPELAO, TECIDO, CARTOLINA}, comTextura, aviaoGeo, sol, frente, abobada, pilha, rastro, aquece, TIPOS, cena, camera, render: () => r.render(cena, camera), arco, solta, ventoinha, obstaculo, aviao, solto, andaBits, mede, tamanho, get nivel() { return nivel; }, info: r.info};
+  return {T, COR, Pecas, caixa, cil, bola, giro, tela, TAMPA: TAMPALEVE, MAT: {PLASTICO, MADEIRA, FOLHAS, ALGODAO, METAL, PAPELAO, TECIDO, CARTOLINA, LUZ: 8}, vitrine, PECA, comTextura, aviaoGeo, sol, frente, abobada, pilha, rastro, aquece, TIPOS, cena, camera, render: () => r.render(cena, camera), arco, solta, ventoinha, obstaculo, aviao, solto, andaBits, mede, tamanho, get nivel() { return nivel; }, info: r.info};
 })();
