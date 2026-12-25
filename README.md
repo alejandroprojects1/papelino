@@ -9,7 +9,8 @@ Um avião de papel voa pela mesa da escola. Cada arco tem um hardware dentro. A 
 - **Decolagem e pouso:** `ESPERA`, `CORRIDA`, `DESCE` e `FREIA`, também em `src/jogo.js`, em segundos.
 - **Tubos e chuva:** o desenho fica em `src/desafios.js`; `leva`, `tampas`, `linhas` e `molha`, em `RITMOS`, mudam a dificuldade.
 - **Arcos que se mexem:** `balanca`, em `RITMOS`. **Hora do dia:** `HORAS`, em `src/cenario.js`.
-- **Cenário:** `src/cenario.js`. As listas `CHAO` e `CEU` dizem o que fica onde.
+- **Aviões:** simples e turbinado, em `src/mundo.js` (`folhas`, `aviaoGeo` e `aviao`). Os dois voam igual.
+- **Cenário:** `src/cenario.js`. As listas `CHAO` e `CEU` dizem o que fica onde. `vagas` espalha árvores e flores.
 - **Peças de hardware:** `src/hardware.js`.
 - **Som:** `src/som.js`. Só efeitos, sem música e sem voz: o vento e o som de cada hardware nascem por código, sem arquivos de áudio.
 - **Manche:** `src/manche.js`. Lê eixos, botões ou "hat" e guarda o que foi ensinado no navegador.

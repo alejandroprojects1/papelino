@@ -37,11 +37,28 @@ const Cenario = Mundo && (() => {
     pote() { const p = new Pecas().por(giro([[.01, 0], [2.4, 0], [2.6, .2], [3.1, 6.2], [2.85, 6.2], [2.4, .5]], 28), COR.verde); [[0, 1.2, COR.amar], [1.2, -.7, COR.verm], [-1.2, -.5, COR.azul]].forEach(([x, z, c], i) => p.junto(lapis(c, 7), x, 1, z, 0, 1, (i - 1) * .13)); return p; },
     tampas() { const p = new Pecas(); ['azul', 'amar', 'verm', 'verde'].forEach((c, i) => p.por(TAMPA, COR[c], Math.sin(i * 2.1) * .3, 1.1 + i * 2.18, 0, 0, i, 0, 2.5)); return p; },
     // no céu
-    nuvem() { const p = new Pecas(); [[0, 0, 0, 2.6], [2.6, -.4, .3, 1.9], [-2.7, -.5, 0, 1.8], [1.1, 1.2, -.4, 1.7], [-1.2, .9, .4, 1.6], [4.3, -.9, 0, 1.1], [-4.2, -.9, 0, 1]].forEach(([x, y, z, r]) => p.por(bola(r, 14), 0xffffff, x, y, z, 0, 0, 0, [1, .82, .8])); return p.por(cil(.03, .03, 46, 4), 0xffffff, 0, 24); },
+    nuvem() { const p = new Pecas(); [[0, 0, 0, 2.6], [2.6, -.4, .3, 1.9], [-2.7, -.5, 0, 1.8], [1.1, 1.2, -.4, 1.7], [-1.2, .9, .4, 1.6], [4.3, -.9, 0, 1.1], [-4.2, -.9, 0, 1]].forEach(([x, y, z, r]) => p.por(bola(r, r > 2 ? 14 : 10), 0xffffff, x, y, z, 0, 0, 0, [1, .82, .8])); return p.por(cil(.03, .03, 46, 4), 0xffffff, 0, 24); },
     balao() { const p = new Pecas().usa(MAT.TECIDO); for (let i = 0; i < 10; i++) p.por(new T.SphereGeometry(3.4, 3, 14, i * Math.PI / 5, Math.PI / 5), [COR.verm, COR.branco][i % 2], 0, 0, 0, 0, 0, 0, [1, 1.12, 1]); p.usa(MAT.PAPELAO).por(cil(1.3, .8, 1.4, 20, true), COR.amar, 0, -4.1).usa(); for (const [x, z] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) p.por(cil(.04, .04, 1.7, 4), COR.tinta, x * .75, -5.2, z * .75); return p.por(TAMPA, COR.azul, 0, -6.4, 0, 0, 0, 0, 1.25); },
     pipa() { const p = new Pecas(), g = new T.CircleGeometry(2.6, 4); p.usa(MAT.CARTOLINA).por(g, COR.amar, 0, 0, 0, 0, 0, 0, [.8, 1.15, 1]).usa().por(caixa(.12, 5.9, .1), COR.pau).por(caixa(4.1, .12, .1), COR.pau).usa(MAT.CARTOLINA); for (let i = 0; i < 6; i++) p.por(caixa(.9, .4, .06), [COR.verm, COR.verde][i % 2], Math.sin(i) * .6, -3.8 - i * .95, 0, 0, 0, .4 * Math.cos(i)); return p; }
   };
-  function aviaozinho() { const g = aviaoGeo().g; g.deleteAttribute('uv'); g.computeVertexNormals(); g.setIndex([...Array(g.attributes.position.count).keys()]); g.setAttribute('grao', new T.BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(5), 3)); const p = new Pecas(); p.g.push(g); return p; }
+  // Papel dobrado: cada linha é um triângulo.
+  const dobradura = l => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(l.flat(2)), 3)); g.computeVertexNormals(); g.setIndex([...Array(g.attributes.position.count).keys()]); return g; };
+  const estrela = (r, f = .45) => dobradura(Array.from({length: 10}, (_, i) => { const p = k => { const a = Math.PI / 2 + k * Math.PI / 5, q = k % 2 ? r * f : r; return [Math.cos(a) * q, Math.sin(a) * q, 0]; }; return [[0, 0, r * .2], p(i), p(i + 1)]; }));
+  const balao = (a, b) => () => { const p = new Pecas().usa(MAT.TECIDO); for (let i = 0; i < 10; i++) p.por(new T.SphereGeometry(3.4, 3, 10, i * Math.PI / 5, Math.PI / 5), i % 2 ? b : a, 0, 0, 0, 0, 0, 0, [1, 1.12, 1]); return p.usa(MAT.PAPELAO).por(cil(1.3, .8, 1.4, 14, true), COR.amar, 0, -4.1).usa().por(TAMPA, COR.verm, 0, -6.2, 0, 0, 0, 0, 1.25); };
+  const ipe = cor => () => { const p = new Pecas().usa(MAT.MADEIRA).por(cil(.22, .4, 3.6, 6), 0x9a5f34, 0, 1.8).por(cil(.12, .2, 1.8, 5), 0x9a5f34, .6, 3.2, 0, 0, 0, -.7).usa(MAT.ALGODAO); for (const [x, y, z, r] of [[0, 5, 0, 1.9], [1.5, 4.3, .3, 1.25], [-1.4, 4.2, -.2, 1.35], [.3, 6.4, .1, 1.15]]) p.por(bola(r, 9), cor, x, y, z, 0, 0, 0, [1, .86, 1]); return p; };
+  const led = cor => () => new Pecas().por(cil(.07, .07, 4.2, 5), COR.metal, -.26, 2.1).por(cil(.07, .07, 3.9, 5), COR.metal, .26, 1.95).por(cil(.86, .86, .24, 14), cor, 0, 4.2).por(cil(.7, .7, 1, 14, true), cor, 0, 4.8).por(new T.SphereGeometry(.7, 14, 5, 0, Math.PI * 2, 0, G), cor, 0, 5.3).por(caixa(.22, .5, .05), COR.branco, -.34, 5, .62, 0, -.5);
+  const flor = cor => () => { const p = new Pecas().por(cil(.09, .11, 2.6, 5), COR.verde, 0, 1.3).usa(MAT.CARTOLINA).por(new T.CircleGeometry(.6, 6), 0x2fa564, .5, 1, 0, -.5, 0, .5, [1, .45, 1]); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; p.por(new T.CircleGeometry(.56, 7), cor, Math.cos(a) * .66, 2.8 + Math.sin(a) * .66, .1 * (i % 2), -.18); } return p.por(bola(.42, 8), cor === COR.amar ? COR.laranja : COR.amar, 0, 2.8, .16, 0, 0, 0, [1, 1, .5]); };
+  Object.assign(P, {
+    balaoAzul: balao(COR.azul, COR.amar), balaoRoxo: balao(COR.roxo, 0xffb3c8), ipeAmarelo: ipe(0xffc928), ipeRosa: ipe(0xf57fae), ipeRoxo: ipe(0x9a6bf0), arvore: ipe(0x2fa564),
+    ledVerm: led(0xff4a3d), ledVerde: led(0x35d07a), ledAzul: led(0x4d9dff), ledAmar: led(0xffcf33), florRosa: flor(0xff7fa8), florAmar: flor(COR.amar), florBranca: flor(COR.branco), florAzul: flor(0x5aa2ff),
+    pinheiro() { const p = new Pecas().usa(MAT.MADEIRA).por(cil(.3, .36, 1.4, 6), 0x9a5f34, 0, .7).usa(MAT.CARTOLINA); [[2.1, 2.6, 0x1d8a55], [1.65, 2.4, 0x27a064], [1.15, 2.1, 0x3dbb79]].forEach(([r, h, c], i) => p.por(cil(.02, r, h, 7), c, 0, 2.4 + i * 1.5, 0, 0, i * .4)); return p.por(estrela(.5), COR.amar, 0, 6.9); },
+    capacitor: () => new Pecas().usa(MAT.PLASTICO).por(cil(1, 1, 3, 16), 0x27408f, 0, 1.6).por(cil(1.01, 1.01, 2.6, 5, true), COR.branco, 0, 1.6, 0, 0, 0, 0, [.35, 1, 1]).usa(MAT.METAL).por(cil(.9, .98, .16, 16), COR.metal, 0, 3.16).por(caixa(1.3, .03, .1), 0x8a93a0, 0, 3.25).por(caixa(.1, .03, 1.3), 0x8a93a0, 0, 3.25),
+    barco() { const a = [-2.6, 1.2, 0], b = [2.6, 1.2, 0], c = [-1.4, 0, 0], d = [1.4, 0, 0], f = z => [[a, [0, 1, z], c], [c, [0, 1, z], d], [d, [0, 1, z], b]], v = z => [[[-1.3, .9, z * .2], [1.3, .9, z * .2], [0, 3, 0]]]; return new Pecas().usa(MAT.FOLHAS).por(dobradura([...f(1), ...f(-1)]), COR.papel).por(dobradura([...v(1), ...v(-1)]), COR.papel).usa(MAT.CARTOLINA).por(dobradura([[[0, 3, 0], [0, 3.9, 0], [1, 3.45, 0]]]), COR.verm); },
+    farol() { const p = new Pecas().usa(MAT.PAPELAO).por(cil(6, 7.5, 1.2, 14), 0xf0d59a, 0, 0).usa(MAT.CARTOLINA); for (let i = 0; i < 5; i++) p.por(cil(1.9 - i * .2, 2.1 - i * .2, 2.4, 14), i % 2 ? COR.branco : COR.verm, 0, 1.8 + i * 2.4); return p.usa().por(TAMPA, COR.azul, 0, 13, 0, 0, 0, 0, 1.7).por(cil(.9, .9, 1.7, 10), 0xfff0a0, 0, 14).por(cil(.05, 1.5, 1.3, 10), COR.verm, 0, 15.5); },
+    zepelim() { const p = new Pecas().usa(MAT.TECIDO); for (let i = 0; i < 8; i++) p.por(new T.SphereGeometry(2.6, 3, 12, i * Math.PI / 4, Math.PI / 4), i % 2 ? COR.branco : COR.laranja, 0, 0, 0, 0, 0, G, [1, 2.5, 1]); p.usa(MAT.CARTOLINA); for (let i = 0; i < 4; i++) p.por(caixa(2.2, 2.4, .12), COR.azul, 5.6, Math.cos(i * G) * 1.7, Math.sin(i * G) * 1.7, i * G); return p.usa(MAT.PAPELAO).por(caixa(3, .9, 1.2), COR.amar, -.4, -3).usa().por(cil(.03, .03, 40, 4), 0xffffff, 0, 22); },
+    estrela: () => new Pecas().usa(MAT.CARTOLINA).por(estrela(1.5), COR.amar, 0, 0, 0, 0, 0, .1).por(estrela(.8), 0xffffff, 1.9, -1.9, .3, 0, 0, -.2).usa().por(cil(.03, .03, 40, 4), 0xffffff, 0, 21).por(cil(.02, .02, 42, 4), 0xffffff, 1.9, 20)
+  });
+  function aviaozinho() { const g = aviaoGeo(0).g; g.deleteAttribute('uv'); g.computeVertexNormals(); g.setIndex([...Array(g.attributes.position.count).keys()]); g.setAttribute('grao', new T.BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(5), 3)); const p = new Pecas(); p.g.push(g); return p; }
 
   // Trechos: [peça, x, z dentro do trecho, tamanho, giro]. No céu entra também a altura.
   const TRECHO = 80, CHAO = [
@@ -50,21 +67,36 @@ const Cenario = Mundo && (() => {
     [['gabinete', 24, 10, 7, -.35], ['gabinete', 33, 16, 9, -.5], ['microfone', -22, 18, 6, .2], ['notebook', -26, 42, 6.5, .5], ['biruta', 15, 40, .8, 0], ['fone', 26, 54, 6, -.4], ['teclado', 24, 72, 5, -.3], ['pote', -36, 68, 1.2, 0]],
     [['webcam', -21, 12, 4.6, .4], ['hangar', 25, 22, 1, -.5], ['som', -26, 34, 7, .45], ['mouse', -19, 52, 3.6, -.4], ['monitor', -28, 70, 7, .5], ['livros', 23, 50, 1.1, -.2], ['torre', 27, 72, .9, 0]]
   ], CEU = [
-    [['nuvem', -30, 24, 30, 1.2], ['nuvem', 40, 28, 62, 1.6], ['balao', 26, 21, 42, 1], ['nuvem', 17, 23, 6, .7]],
-    [['nuvem', 32, 25, 20, 1.3], ['nuvem', -46, 30, 50, 1.8], ['pipa', -22, 20, 66, 1]],
-    [['nuvem', -26, 25, 14, 1.1], ['nuvem', 46, 27, 44, 1.5], ['balao', -27, 20, 56, 1.1]],
-    [['nuvem', 28, 24, 12, 1], ['nuvem', -40, 27, 40, 1.6], ['pipa', 21, 21, 40, .9], ['nuvem', -18, 24, 70, .8]]
+    [['nuvem', -30, 24, 30, 1.2], ['nuvem', 40, 28, 62, 1.6], ['balao', 26, 21, 42, 1], ['nuvem', 17, 23, 6, .7], ['estrela', -15, 24, 58, 1], ['zepelim', -44, 27, 72, 1.1]],
+    [['nuvem', 32, 25, 20, 1.3], ['nuvem', -46, 30, 50, 1.8], ['pipa', -22, 20, 66, 1], ['balaoAzul', 25, 20, 58, 1], ['estrela', 16, 25, 34, 1.1], ['balaoRoxo', 48, 25, 8, .9]],
+    [['nuvem', -26, 25, 14, 1.1], ['nuvem', 46, 27, 44, 1.5], ['balaoRoxo', -27, 20, 56, 1.1], ['estrela', 15, 24, 70, 1]],
+    [['nuvem', 28, 24, 12, 1], ['nuvem', -40, 27, 40, 1.6], ['pipa', 21, 21, 40, .9], ['nuvem', -18, 24, 70, .8], ['balaoAzul', -36, 22, 20, 1], ['zepelim', 46, 28, 60, 1], ['estrela', -14, 24, 44, .9]]
   ];
   const feitas = {}, caixaDe = p => { let m = 1e9; for (const g of p.g) { g.computeBoundingBox(); m = Math.min(m, g.boundingBox.min.y); } return m; };
   const peca = n => (feitas[n] ||= P[n]()), malhas = {}, malha = n => (malhas[n] ||= peca(n).malha()).clone();
   let rampas = []; // onde há ventoinha na pista: o carrinho passa voando por cima
   // Os trechos dividem o mesmo material: cada um custa dois desenhos por quadro.
   const matSombra = new T.MeshBasicMaterial({color: 0x23894f, side: T.DoubleSide});
+  const LEDS = ['ledVerm', 'ledAmar', 'ledVerde', 'ledAzul'], CATA = [14.4, 54.4]; let semente = 11; const sorte = () => (semente = semente * 16807 % 2147483647) / 2147483647; // sempre o mesmo jardim
   const trechos = CHAO.map((lista, k) => {
     const chao = new Pecas(), g = new T.Group();
     for (const [n, x, z, s, ry] of lista) chao.junto(peca(n), x, -caixaDe(peca(n)) * s, -z, 0, s, 0, ry);
-    const base = T.mergeGeometries(chao.g), sombra = base.clone(), ceu = new Pecas(); for (const a of ['normal', 'color', 'grao']) sombra.deleteAttribute(a);
+    const ceu = new Pecas();
+    // Jardim: árvores longe, flores e componentes perto, sem encostar nas peças grandes.
+    const ocupado = lista.map(([, x, z, s]) => [x, z, 5 + Math.min(4, s * .5)]), vagas = (n, nomes, x0, x1, folga, t0, t1) => {
+      for (let i = 0, v = 0; i < n && v < 300; v++) { const x = (sorte() < .5 ? -1 : 1) * (x0 + sorte() * (x1 - x0)), z = 2 + sorte() * (TRECHO - 4), nome = nomes[sorte() * nomes.length | 0]; if (ocupado.some(([a, b, r]) => Math.hypot(a - x, b - z) < r + folga)) continue; ocupado.push([x, z, folga]); chao.junto(peca(nome), x, 0, -z, 0, t0 + sorte() * (t1 - t0), 0, sorte() - .5); i++; }
+    };
+    vagas(6, ['ipeAmarelo', 'ipeRosa', 'ipeRoxo', 'arvore'], 28, 57, 3, 1, 1.6); vagas(6, ['pinheiro'], 24, 59, 2.4, .9, 1.5); vagas(2, ['capacitor'], 17, 34, 1.6, .8, 1.2); vagas(9, ['florRosa', 'florAmar', 'florBranca', 'florAzul'], 15.5, 30, 1, .7, 1.2);
+    // Bandeirinhas de um lado ao outro da pista, bem acima do voo.
+    for (const l of [-1, 1]) chao.junto(lapis(l < 0 ? COR.azul : COR.verm, 22), l * 15.6, 0, -30);
+    ceu.usa(MAT.CARTOLINA); const varal = x => 23.4 - 2.6 * (1 - (x / 15.6) ** 2);
+    for (let i = 0; i < 18; i++) { const x = -14.9 + i * 1.753; ceu.por(dobradura([[[-.72, 0, 0], [0, -1.7, 0], [.72, 0, 0]]]), [COR.verm, COR.amar, COR.verde, COR.branco, COR.azul, COR.rosa][i % 6], x, varal(x), -30, .12, 0, (varal(x + .5) - varal(x - .5)) * .9).por(caixa(1.8, .07, .07), COR.branco, x, varal(x), -30, 0, 0, varal(x + .5) - varal(x - .5)); }
+    ceu.usa(); for (let i = 0; i < 4; i++) for (const l of [-1, 1]) chao.junto(peca(LEDS[(i + (l > 0 ? 2 : 0)) % 4]), l * 14.4, 0, -i * 20 - 4.4);
+    for (const l of [-1, 1]) for (const z of CATA) ceu.por(cil(.09, .12, 4.6, 6), COR.branco, l * 14.6, 2.3, -z);
+    for (const l of [-1, 1]) ceu.junto(peca('barco'), l * (76 + sorte() * 20), -.5, -12 - sorte() * 56, 0, 2 + sorte() * 1.4, 0, sorte() * 2 - 1); if (k % 2) ceu.junto(peca('farol'), k === 1 ? -84 : 86, -.4, -44, 0, 1.25);
+    const base = T.mergeGeometries(chao.g), sombra = base.clone(); for (const a of ['normal', 'color', 'grao']) sombra.deleteAttribute(a);
     const q = sombra.attributes.position; for (let i = 0; i < q.count; i++) { const y = q.getY(i); q.setXYZ(i, q.getX(i) + y * .3, .05, q.getZ(i) - y * .08); }
+    const lado = sombra.index.array, luz = []; for (let i = 0; i < lado.length; i += 3) { const [a, b, d] = [lado[i], lado[i + 1], lado[i + 2]], ax = q.getX(a), az = q.getZ(a); if ((q.getZ(b) - az) * (q.getX(d) - ax) - (q.getX(b) - ax) * (q.getZ(d) - az) > .002) luz.push(a, b, d); } sombra.setIndex(luz); // só o lado que recebe luz faz sombra: metade do desenho, mesma forma
     for (let i = 0; i < 8; i++) for (const l of [-1, 1]) ceu.por(cil(.5, .62, .5, 12), l < 0 ? COR.verm : COR.amar, l * 9.3, .25, -i * 10 - 5); // luzes da pista
     for (const [n, x, y, z, s] of CEU[k]) ceu.junto(peca(n), x, y, -z, 0, s);
     g.add(new T.Mesh(assa(T.mergeGeometries([base, ...ceu.g])), basico), new T.Mesh(sombra, matSombra));
@@ -115,6 +147,17 @@ const Cenario = Mundo && (() => {
     s.vertexShader = 'varying vec2 vChao;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vChao = (modelMatrix * vec4(position, 1.)).xz * .0125;');
     s.fragmentShader = 'precision mediump sampler2DArray; uniform sampler2DArray pilha; uniform float mare; varying vec2 vChao;\n' + s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n float o1 = texture(pilha, vec3(vChao + vec2(mare, mare * 2.), 3.), 1.).r, o2 = texture(pilha, vec3(vChao.yx * 2. - vec2(mare * 3., mare), 3.), 1.).r; diffuseColor.rgb *= .62 + (o1 + o2) * .38; diffuseColor.rgb += vec3(.5, .55, .5) * smoothstep(1.12, 1.3, o1 + o2);');
   };
+  // Dos dois lados da pista, uma placa de circuito com trilhas douradas.
+  (() => {
+    const placa = tela(256, 1024, (c, w, h) => {
+      c.fillStyle = '#17794a'; c.fillRect(0, 0, w, h); c.lineCap = c.lineJoin = 'round';
+      const trilha = (x, y, l, d, cor = '#e9b63a') => { for (const [k, q, e] of [['#0d5a35', 13, 3], [cor, 9, 0]]) { c.strokeStyle = k; c.lineWidth = q; c.beginPath(); c.moveTo(x + e, y + e); c.lineTo(x + e, y + l * .4 + e); c.lineTo(x + d + e, y + l * .4 + Math.abs(d) + e); c.lineTo(x + d + e, y + l + e); c.stroke(); } for (const [a, b] of [[x, y], [x + d, y + l]]) { c.fillStyle = '#ffdc7a'; c.beginPath(); c.arc(a, b, 13, 0, 7); c.fill(); c.fillStyle = '#0d5a35'; c.beginPath(); c.arc(a, b, 5.5, 0, 7); c.fill(); } };
+      [[34, 30, 260, 40], [120, 60, 190, -44], [210, 24, 300, -36], [40, 380, 250, 60], [190, 400, 220, 30], [120, 690, 270, -70], [214, 700, 250, -48]].forEach(q => trilha(...q));
+      for (const [x, y, a, b] of [[88, 300, 92, 66], [60, 660, 40, 26], [150, 640, 56, 40]]) { c.fillStyle = '#d5dbe4'; for (let i = 0; i < 6; i++) { c.fillRect(x + 6 + i * (a - 12) / 5 - 3, y - 9, 6, b + 18); } c.fillStyle = '#0a2c1c66'; c.fillRect(x + 4, y + 5, a, b); c.fillStyle = '#23262e'; c.fillRect(x, y, a, b); c.fillStyle = '#8a93a0'; c.beginPath(); c.arc(x + 11, y + 11, 4, 0, 7); c.fill(); }
+      graos(c, w, h, 5000, .07); c.fillStyle = '#ffffffcc'; c.fillRect(0, 0, 5, h); c.fillRect(w - 5, 0, 5, h);
+    }, true); placa.repeat.set(1, 32);
+    const m = new T.Mesh(T.mergeGeometries([-1, 1].map(l => new T.PlaneGeometry(4.6, 640).translate(l * 10.8, 0, 0))), new T.MeshBasicMaterial({map: placa})); m.rotation.x = -G; m.position.y = .03; m.renderOrder = 2.96; m.userData = {tex: placa, nota: 20}; cena.add(m); pisos.push(m);
+  })();
   // Espuma de papel recortado na beira do gramado.
   const espuma = tela(256, 512, (c, w, h) => { for (const [cor, d, a] of [['#cfe2ff88', 96, 26], ['#7fb0ffcc', 56, 20], ['#ffffff', 34, 20]]) { c.fillStyle = cor; c.beginPath(); c.moveTo(0, 0); for (let y = 0; y <= h; y += 4) c.lineTo(d + 40 + Math.abs(Math.sin(y / h * Math.PI * 4 + d)) * a * 2, y); c.lineTo(0, h); c.fill(); } }, true);
   (() => { const f = l => { const g = new T.PlaneGeometry(12, 640); if (l < 0) { const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setX(i, 1 - u.getX(i)); } return g.translate(l * 68.4, 0, 0); }; espuma.repeat.set(1, 32); const m = new T.Mesh(T.mergeGeometries([f(1), f(-1)]), new T.MeshBasicMaterial({map: espuma, transparent: true, depthWrite: false})); m.rotation.x = -G; m.position.y = -.24; m.userData = {tex: espuma, nota: 20}; cena.add(m); pisos.push(m); })();
@@ -152,8 +195,10 @@ const Cenario = Mundo && (() => {
 
   // Luzes da pista: acendem quando escurece.
   const brilho = (() => {
-    const l = []; for (let i = 0; i < 17; i++) for (const x of [-9.3, 9.3]) l.push(new T.PlaneGeometry(2.6, 2.6).translate(x, .95, -i * 10 - 4.4));
-    const m = new T.Mesh(T.mergeGeometries(l), new T.MeshBasicMaterial({transparent: true, depthWrite: false, fog: false, map: tela(64, 64, c => { const g = c.createRadialGradient(32, 32, 1, 32, 32, 32); g.addColorStop(0, '#fff2c0'); g.addColorStop(.3, '#ffc861aa'); g.addColorStop(1, '#ff9a3000'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); })})); m.frustumCulled = false; m.renderOrder = 3; cena.add(m); return m;
+    const l = [], tom = new T.Color(), pinta = (g, k) => { tom.set(k); const n = g.attributes.position.count; g.setAttribute('color', new T.BufferAttribute(Float32Array.from({length: n * 3}, (_, i) => [tom.r, tom.g, tom.b][i % 3]), 3)); l.push(g); };
+    for (let i = 0; i < 28; i++) for (const x of [-9.3, 9.3]) pinta(new T.PlaneGeometry(2.6, 2.6).translate(x, .95, -i * 10 - 4.4), 0xffffff);
+    for (let i = 0; i < 14; i++) for (const s of [-1, 1]) pinta(new T.PlaneGeometry(6, 6).translate(s * 14.4, 5, -i * 20 - 3.6), [0xff8a80, 0xffe08a, 0x9dffc4, 0xa8ccff][(i + (s > 0 ? 2 : 0)) % 4]);
+    const m = new T.Mesh(T.mergeGeometries(l), new T.MeshBasicMaterial({vertexColors: true, transparent: true, depthWrite: false, fog: false, map: tela(64, 64, c => { const g = c.createRadialGradient(32, 32, 1, 32, 32, 32); g.addColorStop(0, '#fff2c0'); g.addColorStop(.3, '#ffc861aa'); g.addColorStop(1, '#ff9a3000'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); })})); m.frustumCulled = false; m.renderOrder = 3; cena.add(m); return m;
   })();
 
   // ---- hora do dia: 0 manhã, 1 tarde dourada, 2 pôr do sol ----
@@ -181,28 +226,43 @@ const Cenario = Mundo && (() => {
   }
 
   // Um carrinho de tampinhas guia o avião pela pista: é o mesmo mundo do Bincarro.
-  const carro = (() => { const p = new Pecas().por(TAMPA, COR.verm, 0, 1.2, -.8, 0, 0, 0, 1.15).por(TAMPA, COR.verm, 0, 1.2, .8, 0, 0, 0, 1.15).por(TAMPA, COR.amar, 0, 2.2, .7, .9, 0, 0, .9); for (const x of [-1.3, 1.3]) for (const z of [-1, 1]) p.por(TAMPA, COR.azul, x, .75, z, 0, 0, G, .72); for (const x of [-.5, .5]) p.por(cil(.42, .42, .2), COR.branco, x, 1.9, -1.6, -1.2); return new T.Mesh(assa(T.mergeGeometries(p.g)), basico); })();
+  const carro = (() => { const p = new Pecas().por(TAMPA, COR.verm, 0, 1.2, -.8, 0, 0, 0, 1.15).por(TAMPA, COR.verm, 0, 1.2, .8, 0, 0, 0, 1.15).por(TAMPA, COR.amar, 0, 2.2, .7, .9, 0, 0, .9); for (const x of [-1.3, 1.3]) for (const z of [-1, 1]) p.por(TAMPA, COR.azul, x, .75, z, 0, 0, G, .72); for (const x of [-.5, .5]) p.por(cil(.34, .34, .2), 0xffd76a, x, 1.8, -1.6, -1.2); return new T.Mesh(assa(T.mergeGeometries(p.g)), basico); })();
   cena.add(carro);
   // Marcas na pista: a largada e o alvo do pouso.
   const [largada, pouso] = [
     c => { c.fillStyle = '#fff'; for (let i = 0; i < 8; i++) if (i !== 3 && i !== 4) c.fillRect(22 + i * 60, 250, 36, 240); for (let i = 0; i < 16; i++) for (let j = 0; j < 3; j++) { c.fillStyle = (i + j) % 2 ? '#fff' : '#14161b'; c.fillRect(i * 32, 30 + j * 32, 32, 32); } c.fillStyle = '#ffd23f'; c.beginPath(); c.moveTo(256, 170); c.lineTo(330, 300); c.lineTo(256, 262); c.lineTo(182, 300); c.fill(); },
     c => { [['#fff', 240], ['#df2a22', 196], ['#fff', 146], ['#df2a22', 96], ['#ffd23f', 46]].forEach(([k, r]) => { c.fillStyle = k; c.beginPath(); c.arc(256, 256, r, 0, 7); c.fill(); }); }
   ].map(f => { const m = new T.Mesh(new T.PlaneGeometry(15, 15), new T.MeshBasicMaterial({transparent: true, depthWrite: false, map: tela(512, 512, (c, w, h) => { f(c); c.globalCompositeOperation = 'source-atop'; graos(c, w, h, 5000, .16); })})); m.rotation.x = -G; m.position.y = .1; m.visible = false; tingidos.push([m.material, m.material.color.clone()]); cena.add(m); return m; });
-  function marca(a, b) { largada.position.z = a; pouso.position.z = b; largada.visible = pouso.visible = true; }
+  // Portais de papelão: um na largada, outro na chegada. Os dois lados têm o nome.
+  const portais = ['PAPELINO', 'CHEGADA'].map((nome, k) => {
+    const p = new Pecas(), g = new T.Group(), f = tela(1024, 192, (c, w, h) => { c.fillStyle = k ? '#df2a22' : '#1266e3'; c.fillRect(0, 0, w, h); if (k) for (let i = 0; i < 32; i++) for (const y of [0, 160]) { c.fillStyle = (i + (y ? 1 : 0)) % 2 ? '#fff' : '#14161b'; c.fillRect(i * 32, y, 32, 32); } else { c.fillStyle = '#f7b500'; c.fillRect(0, 0, w, 16); c.fillRect(0, h - 16, w, 16); } c.font = '900 118px Gabarito, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#0a1a4055'; c.fillText(nome, w / 2 + 5, h / 2 + 9); c.fillStyle = '#fff'; c.fillText(nome, w / 2, h / 2 + 4); graos(c, w, h, 6000, .09); });
+    for (const l of [-1, 1]) { p.usa(MAT.PAPELAO); for (let i = 0; i < 5; i++) p.por(caixa(1.7, 2.8, 1.7), i % 2 ? COR.amar : k ? COR.verm : COR.azul, l * 11.6, 1.4 + i * 2.8, 0, 0, i * .06 * l); p.usa(MAT.CARTOLINA).por(estrela(1.7), COR.amar, l * 11.6, 18.6, 0, 0, 0, l * .15).por(estrela(1.7), COR.amar, l * 11.6, 18.6, -.1, 0, Math.PI, l * .15); }
+    p.usa(MAT.PAPELAO).por(caixa(25.4, 4.6, .8), 0xc98f52, 0, 15.6);
+    const m = new T.MeshBasicMaterial({map: f}), faces = [1, -1].map(l => { const q = new T.PlaneGeometry(24, 4.1); if (l < 0) q.rotateY(Math.PI); return q.translate(0, 15.6, l * .45); }); tingidos.push([m, m.color.clone()]);
+    g.add(new T.Mesh(assa(T.mergeGeometries(p.g)), basico), new T.Mesh(T.mergeGeometries(faces), m)); g.visible = false; cena.add(g); return g;
+  });
+  // Torcida de peões coloridos, que pula perto do avião. A mesma turma vai para a chegada.
+  const FILA = 14, o3 = new T.Object3D(), torcida = (() => { const p = new Pecas().usa(MAT.PLASTICO).por(cil(.22, .56, 1.5, 9), 0xffffff, 0, .75).por(cil(.6, .6, .2, 9), 0xffffff, 0, .1).por(bola(.42, 9), 0xffffff, 0, 1.75), m = new T.InstancedMesh(assa(T.mergeGeometries(p.g)), basico, FILA * 4), c = new T.Color(); for (let i = 0; i < FILA * 4; i++) m.setColorAt(i, c.set([COR.verm, COR.amar, COR.azul, COR.verde, COR.laranja, COR.roxo, COR.rosa][i * 5 % 7])); m.frustumCulled = m.visible = false; cena.add(m); return m; })();
+  // Cata-ventos de papel, girando na beira da pista.
+  const cata = (() => { const p = new Pecas().usa(MAT.CARTOLINA); for (let i = 0; i < 4; i++) { const g = dobradura([[[0, 0, 0], [1.7, 0, .1], [1.25, 1.15, .5]], [[0, 0, 0], [1.25, 1.15, .5], [.25, .5, .55]]]); p.por(g, [COR.verm, COR.amar, COR.azul, COR.verde][i], 0, 0, 0, 0, 0, i * G); } p.usa().por(bola(.22, 8), COR.branco, 0, 0, .5); const m = new T.InstancedMesh(assa(T.mergeGeometries(p.g)), basico, 16); m.frustumCulled = false; cena.add(m); return m; })();
+  function marca(a, b) { portais[0].position.z = a - 37; portais[1].position.z = b + 9; portais.forEach(p => p.visible = true); torcida.visible = true; largada.position.z = a; pouso.position.z = b; largada.visible = pouso.visible = true; }
   let junto = 0, juntoX = 0; // 1: o carrinho está embaixo do avião
-  const geoAmigo = aviaoGeo().g, amigos = [[-20, 19, -70], [27, 23, -95], [-34, 27, -125]].map(([x, y, z], i) => { const m = new T.Mesh(geoAmigo, matPapel); m.userData = {x, y, z, f: i * 2}; cena.add(m); return m; });
+  const geoAmigo = [0, 1].map(k => aviaoGeo(k).g), amigos = [[-20, 19, -70], [27, 23, -95], [-34, 27, -125]].map(([x, y, z], i) => { const m = new T.Mesh(geoAmigo[i & 1], matPapel[i & 1]); m.userData = {x, y, z, f: i * 2}; cena.add(m); return m; });
 
   // Só o que fica para trás volta para a frente. `tras` cresce quando a câmera olha para trás.
   function acompanha(z, t, tras = 24) {
     for (const m of pisos) { const d = m.userData; m.position.z = z; d.tex.offset.y = (-m.position.z / d.nota) % 1; }
     beira.position.z = pisos[0].position.z; mare.value = t * .006 % 1;
     const {x, y, z: cz} = camera.position; ceu.position.set(x, y, cz); arcoiris.position.set(x - 38, y + 47, cz - 270); longe.position.set(x, y + 20.5, cz);
-    const e = altura * G / 90; const f = tras > 24 ? 1 : -1; sol.position.set(x + (f > 0 ? -70 : 92), y + Math.tan(e) * 262, cz + f * 262); sol.rotation.y = f > 0 ? Math.PI : 0; brilho.position.z = Math.ceil(z / 10) * 10 + 10;
-    trechos.forEach((g, i) => { const n = Math.ceil((-TRECHO * i - z - tras) / (TRECHO * 4)); g.position.z = -TRECHO * i - n * TRECHO * 4; g.visible = g.position.z > z - 300; });
+    const e = altura * G / 90; const f = tras > 24 ? 1 : -1; sol.position.set(x + (f > 0 ? -70 : 92), y + Math.tan(e) * 262, cz + f * 262); sol.rotation.y = f > 0 ? Math.PI : 0; brilho.position.z = Math.ceil(z / 80) * 80;
+    trechos.forEach((g, i) => { const n = Math.ceil((-TRECHO * i - TRECHO - z - tras) / (TRECHO * 4)); // só muda de lugar depois de passar inteiro
+      g.position.z = -TRECHO * i - n * TRECHO * 4; g.visible = g.position.z > z - 255; });
+    trechos.forEach((g, i) => CATA.forEach((v, k) => [-1, 1].forEach((l, j) => { o3.position.set(l * 14.6, 4.6, g.position.z - v + .2); o3.rotation.set(0, l * -.25, t * 2.6 * l + i + k); o3.updateMatrix(); cata.setMatrixAt(i * 4 + k * 2 + j, o3.matrix); }))); cata.instanceMatrix.needsUpdate = true;
+    if (torcida.visible) { const [a, b] = portais.map(p => p.position.z), zt = Math.abs(z - a) < Math.abs(z - b) ? a : b, perto = Math.abs(z - zt) < 150; if (perto) for (let i = 0; i < FILA * 4; i++) { o3.position.set((i & 1 ? 1 : -1) * (i & 2 ? 12.2 : 10.8), .1 + Math.abs(Math.sin(t * 5 + i * 1.7)) * .9, zt + (zt === a ? 3 : -38) + (i >> 2) * 2.4 + (i & 2 ? 1.2 : 0)); o3.rotation.set(0, 0, Math.sin(t * 5 + i) * .12); o3.updateMatrix(); torcida.setMatrixAt(i, o3.matrix); } torcida.count = perto ? FILA * 4 : 0; torcida.instanceMatrix.needsUpdate = perto; }
     const zc = z - 46 + Math.sin(t * .23) * 14; let pulo = 0; for (const r of rampas) pulo = Math.max(pulo, 1 - ((zc - r) / 11) ** 2);
     const m = (a, b) => a + (b - a) * junto; carro.position.set(m(Math.sin(t * .5) * 2.8, juntoX), .1 + pulo * 3.4 * (1 - junto), m(zc, z)); carro.rotation.y = -Math.cos(t * .5) * .16 * (1 - junto);
     for (const m of amigos) { const d = m.userData; m.position.set(d.x + Math.sin(t * .3 + d.f) * 7, d.y + Math.sin(t * .7 + d.f) * 2, z + d.z); m.rotation.set(0, Math.cos(t * .3 + d.f) * -.4, Math.cos(t * .3 + d.f) * -.4); }
   }
-  pinta(0); acompanha(0, 0, 170);
+  hora = -1; pinta(0); acompanha(0, 0, 170);
   return {marca, carona(k, x) { junto = k; juntoX = x; }, acompanha, malha, assa, basico, pinta, pulaEm(l) { rampas = l; }};
 })();

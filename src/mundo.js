@@ -144,45 +144,75 @@ const Mundo = (() => {
   const REDONDA = new T.CircleGeometry(1, 24);
   function obstaculo(malha, raio) { const g = new T.Group(), s = new T.Mesh(REDONDA, sombraNave.material); s.rotation.x = -Math.PI / 2; s.scale.setScalar(raio); g.add(malha, s); g.userData = {malha, sombra: s}; cena.add(g); return g; }
 
-  // ---- avião: folha de caderno dobrada ----
-  const folha = tela(1024, 1024, (c, w, h) => {
+  // ---- os dois aviões, simples (0) e turbinado (1): folha de caderno dobrada ----
+  const folhas = [0, 1].map(jato => tela(1024, 1024, (c, w, h) => {
     c.fillStyle = '#fffef8'; c.fillRect(0, 0, w, h);
     c.fillStyle = '#7fb2ee'; for (let y = 30; y < h; y += 62) c.fillRect(0, y, w, 7);
     c.fillStyle = '#ef6a6a'; c.fillRect(118, 0, 9, h);
     for (let i = 0; i < 900; i++) { c.strokeStyle = i % 2 ? '#8a7f6a1c' : '#ffffff55'; c.lineWidth = 1.5; const x = Math.random() * w, y = Math.random() * h, a = Math.random() * 7; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * 16, y + Math.sin(a) * 16); c.stroke(); } // fibras do papel
     for (let i = 0; i < 46; i++) { let x = Math.random() * w, y = Math.random() * h, a = Math.random() * 7; const p = [[x, y]]; for (let k = 0; k < 4; k++) { a += Math.random() - .5; p.push([x += Math.cos(a) * 46, y += Math.sin(a) * 46]); } for (const [cor, d] of [['#6d7aa02e', 0], ['#ffffffb0', 3]]) { c.strokeStyle = cor; c.lineWidth = 3; c.beginPath(); p.forEach(([q, z], k) => k ? c.lineTo(q + d, z + d) : c.moveTo(q + d, z + d)); c.stroke(); } } // vincos de papel usado
-    for (const [cor, xs] of [['#f4661b', [22, 92]], ['#1266e3', [w - 92, w - 22]]]) { c.strokeStyle = cor + 'cc'; c.lineWidth = 9; c.lineCap = 'round'; c.beginPath(); for (let y = 40; y < h * .5; y += 13) { c.moveTo(xs[0] + Math.random() * 10, y); c.lineTo(xs[1] - Math.random() * 10, y - 20); } c.stroke(); } // lápis de cor na ponta das asas
-    // Desenhos de giz de cera: uma estrela em uma asa, um sol na outra.
-    const cera = (cor, l, f) => { for (let k = 0; k < 4; k++) { c.strokeStyle = cor; c.globalAlpha = .4; c.lineWidth = l; c.lineCap = c.lineJoin = 'round'; c.beginPath(); f(() => (Math.random() - .5) * 5); c.stroke(); } c.globalAlpha = 1; };
-    cera('#f7a800', 10, q => { for (let i = 0; i <= 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, t = i % 2 ? 26 : 62; c.lineTo(225 + Math.cos(a) * t + q(), 300 + Math.sin(a) * t + q()); } });
-    cera('#df2a22', 10, q => { c.arc(800 + q(), 300 + q(), 30, 0, 7); for (let i = 0; i < 9; i++) { const a = i * .698; c.moveTo(800 + Math.cos(a) * 44 + q(), 300 + Math.sin(a) * 44 + q()); c.lineTo(800 + Math.cos(a) * 66 + q(), 300 + Math.sin(a) * 66 + q()); } });
-  });
+    if (!jato) {
+      for (const [cor, xs] of [['#f4661b', [22, 92]], ['#1266e3', [w - 92, w - 22]]]) { c.strokeStyle = cor + 'cc'; c.lineWidth = 9; c.lineCap = 'round'; c.beginPath(); for (let y = 40; y < h * .5; y += 13) { c.moveTo(xs[0] + Math.random() * 10, y); c.lineTo(xs[1] - Math.random() * 10, y - 20); } c.stroke(); } // lápis de cor na ponta das asas
+      // Desenhos de giz de cera: uma estrela em uma asa, um sol na outra.
+      const cera = (cor, l, f) => { for (let k = 0; k < 4; k++) { c.strokeStyle = cor; c.globalAlpha = .4; c.lineWidth = l; c.lineCap = c.lineJoin = 'round'; c.beginPath(); f(() => (Math.random() - .5) * 5); c.stroke(); } c.globalAlpha = 1; };
+      cera('#f7a800', 10, q => { for (let i = 0; i <= 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, t = i % 2 ? 26 : 62; c.lineTo(225 + Math.cos(a) * t + q(), 300 + Math.sin(a) * t + q()); } });
+      cera('#df2a22', 10, q => { c.arc(800 + q(), 300 + q(), 30, 0, 7); for (let i = 0; i < 9; i++) { const a = i * .698; c.moveTo(800 + Math.cos(a) * 44 + q(), 300 + Math.sin(a) * 44 + q()); c.lineTo(800 + Math.cos(a) * 66 + q(), 300 + Math.sin(a) * 66 + q()); } });
+      return;
+    }
+    // Pintura de corrida. Nesta folha, o nariz fica embaixo e a cauda em cima.
+    const Y = t => h * (.95 - .9 * t), X = (u, t) => w / 2 + u * t * 457, faixa = (cor, u0, u1, t0 = 0, t1 = 1.05) => { c.fillStyle = cor; for (const l of [-1, 1]) { c.beginPath(); c.moveTo(X(l * u0, t0), Y(t0)); c.lineTo(X(l * u1, t0), Y(t0)); c.lineTo(X(l * u1, t1), Y(t1)); c.lineTo(X(l * u0, t1), Y(t1)); c.fill(); } };
+    faixa('#1266e3', .87, 1.1); faixa('#f7b500', .8, .87); faixa('#df2a22', .745, .775, .3);
+    for (let i = 0; i < 26; i++) for (let k = 0; k < 2; k++) { c.fillStyle = (i + k) % 2 ? '#14161b' : '#fffef8'; c.fillRect(i * w / 26, Y(1) - 16 + k * 27, w / 26 + 1, 27); } // xadrez na cauda
+    c.font = '900 92px Gabarito, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; for (const l of [-1, 1]) { c.save(); c.translate(w / 2 + l * 268, Y(.86)); c.rotate(Math.PI + l * .12); c.fillStyle = '#14161b'; c.fillText(l < 0 ? '0' : '1', 0, 0); c.restore(); } // 0 e 1: a língua do computador
+    // Cantos livres da folha: a cor da dobra de cima e das peças pequenas.
+    c.fillStyle = '#1266e3'; c.fillRect(0, 690, 290, 334); c.fillStyle = '#0b4fc0'; for (let y = 700; y < h; y += 26) c.fillRect(0, y, 290, 5); c.fillStyle = '#fffef8'; c.fillRect(24, 690, 14, 334);
+    c.fillStyle = '#f7b500'; c.beginPath(); for (const [x, y] of [[108, 716], [168, 716], [132, 792], [172, 792], [84, 930], [108, 832], [68, 832]]) c.lineTo(x, y); c.fill(); // raio
+    ['#df2a22', '#f7b500', '#1266e3', '#fffef8'].forEach((k, i) => { c.fillStyle = k; c.fillRect(768 + i * 64, 896, 64, 128); });
+  }));
   const ESP = 2.35, COMP = 5.2, NARIZ = -2.9; // meia envergadura, comprimento, ponta
-  function aviaoGeo() {
+  function aviaoGeo(jato = 1) {
     const P = [], U = [], C = [], ponto = [];
     // u: do meio para a ponta da asa. t: da ponta do nariz para trás.
     const asa = (lado, u, t, y) => [lado * (.09 * t + (ESP - .09) * u * t), y, NARIZ + COMP * t - u * u * t * .25];
+    const tinta = k => [(800 + k * 64) / 1024, .06]; // cor lisa, dos quadradinhos no canto da folha
     const quad = (f, u0, u1, v0, v1, n, m, cor, uv) => { for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const q = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([a, b]) => { const u = u0 + (u1 - u0) * a / n, v = v0 + (v1 - v0) * b / m; return [u, v, f(u, v)]; }); for (const k of [0, 1, 2, 0, 2, 3]) { const [u, v, p] = q[k]; P.push(...p); U.push(...uv(u, v, p)); C.push(...cor); } } };
     for (const l of [-1, 1]) {
       quad((u, t) => asa(l, u, t, .16 * u * t), 0, 1, 0, 1, 6, 8, [1, 1, 1], (u, t, p) => [.5 + p[0] * .19, .05 + t * .9]);           // asa
       quad((u, t) => asa(l, u, t, .035 + .16 * u * t), .5, .57, 0, .86, 1, 8, [.5, .55, .7], () => [.03, .985]);                         // sombra da dobra
-      quad((u, t) => asa(l, u, t * (1 - .3 * u), .06 + .16 * u * t), 0, .52, 0, .84, 4, 8, [.9, .925, 1], (u, t, p) => { const x = p[0] * l * .14, z = (p[2] - NARIZ) * .14; return [.3 + (x + z) * .7, .1 + (z - x) * .7]; }); // aba dobrada, com a pauta em outra direção
-      quad((u, t) => [l * .09 * t * (1 - u), -.95 * u * t, NARIZ + COMP * t + u * t * -.35], 0, 1, 0, 1, 2, 8, [.9, .92, .98], (u, t) => [.2 + u * .25, .05 + t * .9]); // quilha
+      quad((u, t) => asa(l, u, t * (1 - .3 * u), .06 + .16 * u * t), 0, .52, 0, .84, 4, 8, [.9, .925, 1], (u, t, p) => { const x = p[0] * l * .14, z = (p[2] - NARIZ) * .14; return jato ? [.03 + x * 1.05, .02 + z * .5] : [.3 + (x + z) * .7, .1 + (z - x) * .7]; }); // aba dobrada: azul com um raio, ou a pauta em outra direção
+      quad((u, t) => [l * .09 * t * (1 - u), -.95 * u * t, NARIZ + COMP * t + u * t * -.35], 0, 1, 0, 1, 2, 8, [.9, .92, .98], (u, t) => jato ? tinta(0) : [.2 + u * .25, .05 + t * .9]); // quilha
+      if (!jato) continue;
+      quad((u, t) => [l * (ESP * .985 + u * .16), .16 + u * .62 * (.45 + t * .55), NARIZ + COMP * (.8 + t * .15 + u * .06)], 0, 1, 0, 1, 1, 2, [1, 1, 1], u => tinta(u < .5 ? 0 : 1)); // ponta da asa virada para cima
+      quad((u, t) => [l * (.2 + u * .3), .06 + u * .95, NARIZ + COMP * (.7 + t * .27 + u * (1 - t) * .16)], 0, 1, 0, 1, 3, 2, [1, 1, 1], u => tinta(u > .6 ? 1 : 2)); // leme
     }
     const g = new T.BufferGeometry(); const pos = new T.BufferAttribute(new Float32Array(P), 3).setUsage(T.DynamicDrawUsage);
     g.setAttribute('position', pos); g.setAttribute('uv', new T.BufferAttribute(new Float32Array(U), 2)); g.setAttribute('color', new T.BufferAttribute(new Float32Array(C), 3));
     g.setAttribute('normal', new T.BufferAttribute(new Float32Array(P.length).fill(1), 3));
     return {g, base: new Float32Array(P)};
   }
-  const matPapel = new T.MeshPhongMaterial({map: folha, vertexColors: true, flatShading: true, side: T.DoubleSide, shininess: 4, specular: 0x111111, emissive: 0x2a2c36});
+  const matPapel = folhas.map(map => new T.MeshPhongMaterial({map, vertexColors: true, flatShading: true, side: T.DoubleSide, shininess: 4, specular: 0x111111, emissive: 0x2a2c36}));
   function aviao() {
-    const {g, base} = aviaoGeo(), nave = new T.Group(), papel = new T.Mesh(g, matPapel.clone()); papel.frustumCulled = false; nave.add(papel);
-    cena.add(nave);
-    const pos = g.attributes.position, chao = (x, y, z) => Math.sin(x * 5.3 + z * 3.1) * Math.sin(z * 4.7 - x * 2.2) + .6 * Math.sin(x * 9.1 - z * 6.3);
-    return {nave, papel: papel.material,
+    const nave = new T.Group(), extras = new T.Group(), modelos = [0, 1].map(k => { const {g, base} = aviaoGeo(k), m = new T.Mesh(g, matPapel[k].clone()); m.frustumCulled = m.visible = false; nave.add(m); return {m, base, pos: g.attributes.position}; }); let qual = 1;
+    // Turbinas de cooler, cabine e fogo de papel.
+    const TX = .98, TY = .56, TZ = 1.15, corpo = new Pecas(1), pa = new Pecas(1).por(cil(.11, .11, .14, 10), COR.amar, 0, 0, 0, Math.PI / 2), fogo = [];
+    for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2; pa.por(caixa(.13, .24, .03), COR.branco, Math.cos(a) * .2, Math.sin(a) * .2, 0, 0, .6, a - Math.PI / 2); }
+    for (const l of [-1, 1]) {
+      const x = l * TX; corpo.por(cil(.3, .4, 1.25, 18, true), COR.verm, x, TY, TZ, Math.PI / 2).por(cil(.372, .388, .2, 18, true), COR.branco, x, TY, TZ - .22, Math.PI / 2).por(caixa(.1, .3, .8), COR.grafite, x, TY - .42, TZ).por(new T.TorusGeometry(.4, .05, 6, 20), COR.metal, x, TY, TZ - .62).por(new T.TorusGeometry(.3, .055, 6, 20), COR.grafite, x, TY, TZ + .62);
+      for (const [cor, r, k] of [[0xff5a14, .28, .55], [0xffa51f, .2, .8], [0xffe98a, .11, 1]]) fogo.push(new Pecas().por(cil(.01, r, k, 9, true), cor, x, TY, k / 2 + (1 - k) * .02, Math.PI / 2).g[0]);
+    }
+    corpo.por(bola(1, 16), 0x2f7dff, 0, .13, -.75, .1, 0, 0, [.2, .24, .72]).por(bola(1, 10), 0xd9ecff, -.07, .29, -.95, .1, 0, 0, [.05, .05, .24]);
+    const helices = [-1, 1].map(l => { const m = pa.malha(); m.position.set(l * TX, TY, TZ - .5); extras.add(m); return m; }), chama = new T.Mesh(T.mergeGeometries(fogo), new T.MeshBasicMaterial({vertexColors: true, side: T.DoubleSide, fog: false})); chama.position.z = TZ + .6;
+    extras.add(corpo.malha(), chama); nave.add(extras); cena.add(nave);
+    const chao = (x, y, z) => Math.sin(x * 5.3 + z * 3.1) * Math.sin(z * 4.7 - x * 2.2) + .6 * Math.sin(x * 9.1 - z * 6.3);
+    return {nave,
+      // 0: avião simples, só papel. 1: turbinado. Os dois voam igual.
+      troca(k) { qual = k; modelos.forEach(({m}, i) => m.visible = i === k); extras.visible = k === 1; riscos.forEach(r => r.m.material.color.setHex(k ? (r.l < 0 ? 0xffd23f : 0x7fe0ff) : 0xffffff)); },
+      molha(v) { modelos[qual].m.material.color.setRGB(1 - v * .42, 1 - v * .3, 1 - v * .08); }, // papel molhado escurece
+      // forca: 0 apagada, 1 a toda. O fogo treme como papel de seda.
+      turbo(forca, t, dt) { if (!qual) return; helices.forEach((m, i) => m.rotation.z += (6 + forca * 30) * dt * (i ? 1 : -1)); chama.visible = forca > .04; chama.scale.set(1, 1, Math.max(.01, forca * 1.9 * (1 + Math.sin(t * 47) * .1 + Math.sin(t * 31) * .08))); },
       // flexao: quanto as asas sobem. torcao: uma sobe mais que a outra. amassa: 0 liso, 1 bem amassado.
       dobra(flexao, torcao, amassa) {
-        const a = pos.array;
+        const {pos, base} = modelos[qual], a = pos.array;
         for (let i = 0; i < a.length; i += 3) {
           const x = base[i], y = base[i + 1], z = base[i + 2], u = Math.abs(x) / ESP, k = amassa ? chao(x, y, z) * amassa : 0;
           a[i] = x * (1 - amassa * .16 * u) + k * .06; a[i + 1] = y + u * u * (flexao + Math.sign(x) * torcao) + k * .2 * Math.min(1, u * 3 + .15); a[i + 2] = z + k * .1;
@@ -192,7 +222,7 @@ const Mundo = (() => {
   }
   // ---- sombra do avião e risco de ar na ponta das asas ----
   const sombraNave = (() => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array([0, 0, NARIZ, -ESP, 0, NARIZ + COMP * .95, 0, 0, NARIZ + COMP, 0, 0, NARIZ, 0, 0, NARIZ + COMP, ESP, 0, NARIZ + COMP * .95]), 3)); const m = new T.Mesh(g, new T.MeshBasicMaterial({color: 0x10233f, transparent: true, opacity: .3, depthWrite: false, side: T.DoubleSide})); m.frustumCulled = false; cena.add(m); return m; })();
-  const PONTOS = 16, riscos = [-1, 1].map(l => { const g = new T.BufferGeometry(), idx = []; for (let i = 0; i < PONTOS - 1; i++) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); g.setIndex(idx); g.setAttribute('position', new T.BufferAttribute(new Float32Array(PONTOS * 6), 3).setUsage(T.DynamicDrawUsage)); const m = new T.Mesh(g, new T.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: .55, depthWrite: false, side: T.DoubleSide})); m.frustumCulled = false; cena.add(m); return {l, m, h: []}; });
+  const PONTOS = 26, riscos = [-1, 1].map(l => { const g = new T.BufferGeometry(), idx = []; for (let i = 0; i < PONTOS - 1; i++) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); g.setIndex(idx); g.setAttribute('position', new T.BufferAttribute(new Float32Array(PONTOS * 6), 3).setUsage(T.DynamicDrawUsage)); const m = new T.Mesh(g, new T.MeshBasicMaterial({color: l < 0 ? 0xffd23f : 0x7fe0ff, transparent: true, opacity: .8, depthWrite: false, side: T.DoubleSide})); m.frustumCulled = false; cena.add(m); return {l, m, h: []}; });
   const ponta = new T.Vector3(); let relogio = 0, agora = 0;
   function rastro(nave, forca, dt) {
     sombraNave.position.set(nave.position.x + nave.position.y * .3, .12, nave.position.z); sombraNave.rotation.y = nave.rotation.y; sombraNave.scale.setScalar(1 - nave.position.y * .02);
@@ -201,7 +231,7 @@ const Mundo = (() => {
       ponta.set(l * ESP * .97, .35, NARIZ + COMP * .78); nave.updateMatrixWorld(); ponta.applyMatrix4(nave.matrixWorld);
       if (h.length && Math.abs(h[0][2] - ponta.z) > 50) h.length = 0;
       if (novo || !h.length) h.unshift([ponta.x, ponta.y, ponta.z, forca, agora]); else h[0] = [ponta.x, ponta.y, ponta.z, forca, agora]; if (h.length > PONTOS) h.length = PONTOS;
-      const a = m.geometry.attributes.position; for (let i = 0; i < PONTOS; i++) { const [x, y, z, f, t] = h[Math.min(i, h.length - 1)], w = .09 * f * Math.max(0, 1 - (agora - t) / .22); a.setXYZ(i * 2, x, y + w, z); a.setXYZ(i * 2 + 1, x, y - w, z); } a.needsUpdate = true; m.visible = forca > .02 || h.some(p => p[3] > .02);
+      const a = m.geometry.attributes.position; for (let i = 0; i < PONTOS; i++) { const [x, y, z, f, t] = h[Math.min(i, h.length - 1)], w = .11 * f * Math.max(0, 1 - (agora - t) / .36); a.setXYZ(i * 2, x, y + w, z); a.setXYZ(i * 2 + 1, x, y - w, z); } a.needsUpdate = true; m.visible = forca > .02 || h.some(p => p[3] > .02);
     }
   }
   // Riscos de vento: ficam parados no ar, e o avião passa por eles quando pega embalo.
