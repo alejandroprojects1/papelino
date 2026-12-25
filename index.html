@@ -3947,7 +3947,7 @@ void main() {
 // Todo som nasce aqui, no navegador. Nenhum arquivo de áudio.
 // Os instrumentos são calculados uma vez e guardados; tocar depois custa quase nada.
 const Som = (() => {
-  let ctx, saida, efeitos, banda, ar, helice, ligado = true, passo = 0, prox = 0, ultimaVirada = 0;
+  let ctx, saida, efeitos, ar, helice, ligado = true, ultimaVirada = 0;
   const B = {}, cordas = {};
   try { ligado = localStorage.getItem('papelino.som') !== 'nao'; } catch {}
   try { speechSynthesis.getVoices(); } catch {} // o navegador só carrega as vozes depois do primeiro pedido
@@ -3976,11 +3976,11 @@ const Som = (() => {
       if (!ctx) {
         ctx = new (window.AudioContext || window.webkitAudioContext)();
         const G = v => { const g = ctx.createGain(); g.gain.value = v; return g; };
-        saida = G(ligado ? 1 : 0); efeitos = G(.9); banda = G(.62);
+        saida = G(ligado ? 1 : 0); efeitos = G(.9);
         const teto = ctx.createDynamicsCompressor(); teto.threshold.value = -12; teto.ratio.value = 8;
         // Eco curto, como em uma sala.
         const eco = ctx.createDelay(.5), volta = G(.26), claro = ctx.createBiquadFilter(), quanto = G(.2); eco.delayTime.value = .19; claro.type = 'lowpass'; claro.frequency.value = 2400;
-        efeitos.connect(saida); banda.connect(saida); efeitos.connect(eco); banda.connect(eco); eco.connect(claro).connect(volta).connect(eco); claro.connect(quanto).connect(saida);
+        efeitos.connect(saida); efeitos.connect(eco); eco.connect(claro).connect(volta).connect(eco); claro.connect(quanto).connect(saida);
         saida.connect(teto).connect(ctx.destination);
         instrumentos();
         const chiado = grava(2.5, (d, n) => { for (let i = 0; i < n; i++) d[i] = acaso(); });
@@ -4022,17 +4022,6 @@ const Som = (() => {
     processador() { for (let i = 0; i < 6; i++) bip([1047, 1319, 1568, 2093, 1568, 2637][i], i * .05, .05, .05, 'square'); }
   };
 
-  // ---- música: oito compassos, com viola, baixo e percussão leve ----
-  const ACORDES = [[48, 60, 64, 67], [45, 60, 64, 69], [41, 60, 65, 69], [43, 59, 62, 67], [48, 60, 64, 67], [45, 60, 64, 69], [41, 60, 65, 69], [43, 59, 62, 67]];
-  const MELODIA = [[76, 0, 79, 0, 76, 74, 72, 0], [69, 0, 72, 0, 76, 0, 0, 0], [77, 0, 76, 0, 74, 72, 69, 0], [67, 0, 71, 0, 74, 0, 0, 0], [76, 0, 79, 0, 81, 79, 76, 0], [72, 74, 76, 0, 72, 0, 69, 0], [69, 0, 72, 0, 74, 0, 77, 0], [74, 0, 71, 0, 67, 0, 0, 0]];
-  function compasso(q, serie, cheia) {
-    const c = (passo >> 3) % 8, k = passo % 8, [baixo, ...ac] = ACORDES[c], bus = banda, m = MELODIA[c][k];
-    if (k === 0 || k === 5) toca(corda(baixo), q, k ? .5 : .75, {bus});
-    if (k === 2 || k === 4 || k === 7) ac.forEach((n, i) => toca(corda(n), q + i * .012, .2, {bus, lado: -.35}));
-    if (m && (cheia || passo % 128 < 64)) { toca(corda(m), q, .42, {bus, lado: .25}); if (serie >= 3) toca(corda(m + 12), q, .16, {bus, lado: .5}); } // quem emenda acertos ganha mais um instrumento
-    if (cheia) { if (k === 0 || k === 4) toca(B.bumbo, q, .5, {bus}); if (k === 2 || k === 6) toca(B.estalo, q, .16, {bus}); toca(B.chocalho, q, k % 2 ? .1 : .055, {bus, lado: .3}); }
-  }
-  let abafa = 0;
   return {
     acorda, get ligado() { return ligado; }, get contexto() { return ctx; }, get saida() { return saida; }, VOZ,
     troca() { ligado = !ligado; try { localStorage.setItem('papelino.som', ligado ? 'sim' : 'nao'); } catch {} acorda(); if (!ligado) this.cala(); if (ctx) saida.gain.setTargetAtTime(ligado ? 1 : 0, ctx.currentTime, .02); return ligado; },
@@ -4046,24 +4035,18 @@ const Som = (() => {
       try {
         speechSynthesis.cancel(); if (!ligado) return;
         const v = speechSynthesis.getVoices().filter(v => v.localService && /^pt/i.test(v.lang)), voz = v.find(v => /br/i.test(v.lang)) || v[0]; if (!voz) return;
-        const f = new SpeechSynthesisUtterance(t); f.voice = voz; f.lang = voz.lang; abafa = performance.now() + 1900; speechSynthesis.speak(f); // a música abaixa para a voz aparecer
+        const f = new SpeechSynthesisUtterance(t); f.voice = voz; f.lang = voz.lang; speechSynthesis.speak(f);
       } catch {}
     },
     // Aba escondida: o vento e o eco também param.
     dorme() { if (ctx) ctx.suspend().catch(() => {}); }, volta() { if (ctx) acorda(); },
-    cala() { try { speechSynthesis.cancel(); } catch {} abafa = 0; },
+    cala() { try { speechSynthesis.cancel(); } catch {} },
     clique() { if (pronto()) toca(B.tecla, 0, .7); },
     fim(n) { if (!pronto()) return; [60, 64, 67, 72].slice(0, n + 1).forEach((m, i) => { nota(m, i * .15, .6); nota(m + 12, i * .15 + .02, .35); }); [60, 64, 67, 72, 76].forEach((m, i) => nota(m, .15 * (n + 1) + .1 + i * .02, .4)); toca(B.bumbo, .15 * (n + 1) + .1, .7); },
     voo(forca, ventilador = 0) {
       if (!ar) return; const t = ctx.currentTime;
       ar.g.gain.setTargetAtTime(forca * .13, t, .12); ar.f.frequency.setTargetAtTime(340 + forca * 800, t, .12);
       helice.g.gain.setTargetAtTime(ventilador * .3, t, .15); helice.fundo.gain.setTargetAtTime(ventilador * .16, t, .15);
-    },
-    musica(serie = 0, tempo = .27, cheia = true) {
-      if (!pronto()) return;
-      banda.gain.setTargetAtTime(performance.now() < abafa ? .25 : cheia ? .62 : .42, ctx.currentTime, .12);
-      if (prox < ctx.currentTime) prox = ctx.currentTime + .05;
-      while (prox < ctx.currentTime + .18) { compasso(prox - ctx.currentTime, serie, cheia); passo++; prox += tempo; }
     }
   };
 })();
@@ -4882,7 +4865,6 @@ if (Mundo) (() => {
     Mundo.brisa(S.x, S.y, S.z, voo && !parado.matches ? lim(S.energia * 5 - .15, 0, 1) : 0, dt);
     Mundo.andaBits(dt); foco(dt); Cenario.acompanha(S.z, S.t, cam.getWorldDirection(A).z > 0 ? 170 : 24);
     Som.voo(voo ? .35 + Math.hypot(S.vx, S.vy) / VLADO * .5 + Math.max(0, vel / S.r.vel - 1) + (Math.abs(S.sopro) + S.eleva) * .5 : .1, voo ? zumbe : 0);
-    Som.musica(voo ? S.serie : 0, voo ? {calmo: .29, normal: .26, rapido: .225}[S.ritmo] : .31, voo);
   }
 
   // ---- câmera: atrás no voo, de frente no início e no fim ----

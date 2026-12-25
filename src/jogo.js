@@ -197,7 +197,6 @@ if (Mundo) (() => {
     Mundo.brisa(S.x, S.y, S.z, voo && !parado.matches ? lim(S.energia * 5 - .15, 0, 1) : 0, dt);
     Mundo.andaBits(dt); foco(dt); Cenario.acompanha(S.z, S.t, cam.getWorldDirection(A).z > 0 ? 170 : 24);
     Som.voo(voo ? .35 + Math.hypot(S.vx, S.vy) / VLADO * .5 + Math.max(0, vel / S.r.vel - 1) + (Math.abs(S.sopro) + S.eleva) * .5 : .1, voo ? zumbe : 0);
-    Som.musica(voo ? S.serie : 0, voo ? {calmo: .29, normal: .26, rapido: .225}[S.ritmo] : .31, voo);
   }
 
   // ---- câmera: atrás no voo, de frente no início e no fim ----

@@ -8,7 +8,7 @@ Um avião de papel voa pela mesa da escola. Cada arco tem um hardware dentro. A 
 - **Ventoinhas e obstáculos:** `SOBE`, `RITMOS` (campos `pedras` e `mexe`) e `PEDRAS`, em `src/jogo.js`.
 - **Cenário:** `src/cenario.js`. As listas `CHAO` e `CEU` dizem o que fica onde.
 - **Peças de hardware:** `src/hardware.js`.
-- **Som:** `src/som.js`. Música, vento e a voz de cada hardware nascem por código, sem arquivos de áudio.
+- **Som:** `src/som.js`. Só efeitos, sem música: o vento e a voz de cada hardware nascem por código, sem arquivos de áudio.
 - **Manche:** `src/manche.js`. Lê eixos, botões ou "hat" e guarda o que foi ensinado no navegador.
 
 Peças de terceiros, em `src/lib/`: three.js (licença MIT) e letra Gabarito (licença OFL).
