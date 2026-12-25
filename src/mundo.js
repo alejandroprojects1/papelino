@@ -11,7 +11,7 @@ const Mundo = (() => {
 
   function tela(w, h, pinta, repete) {
     const c = document.createElement('canvas'); c.width = w; c.height = h; pinta(c.getContext('2d'), w, h);
-    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
+    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 2;
     if (repete) t.wrapS = t.wrapT = T.RepeatWrapping;
     return t;
   }
@@ -22,39 +22,60 @@ const Mundo = (() => {
   const frente = new T.DirectionalLight(0xffffff, .9); frente.position.set(-.3, .5, 1); cena.add(frente); // clareia o lado que a criança vê
 
   // ---- juntar peças em uma malha só, com a cor em cada vértice (leve para computador simples) ----
-  // Texturas de material, todas em uma pilha só: 0 plástico, 1 madeira, 2 folhas de papel, 3 algodão, 4 metal escovado, 5 papelão.
-  // Cada peça escolhe a sua pela cor. O valor do meio (128) não muda a cor.
+  // Texturas de material, todas em uma pilha só. Cada peça escolhe a sua pela cor, ou por usa(n).
+  const [PLASTICO, MADEIRA, FOLHAS, ALGODAO, METAL, PAPELAO, TECIDO, CARTOLINA] = [0, 1, 2, 3, 4, 5, 6, 7];
+  // No vermelho vai a cor (128 não muda nada) e no verde, o brilho.
   const LADO = 256, pilha = (() => {
-    const n = 6, d = new Uint8Array(LADO * LADO * 4 * n), sorte = Float32Array.from({length: 4096}, () => Math.random());
-    const ruido = (x, y, px, py, s) => { const a = x / LADO * px, b = y / LADO * py, i = Math.floor(a), j = Math.floor(b), u = a - i, v = b - j, f = k => k * k * (3 - 2 * k), r = (p, q) => sorte[((p % px) * 57 + (q % py) * 131 + s * 977) & 4095]; const c = r(i, j) + (r(i + 1, j) - r(i, j)) * f(u), e = r(i, j + 1) + (r(i + 1, j + 1) - r(i, j + 1)) * f(u); return c + (e - c) * f(v) - .5; };
-    const fio = Array.from({length: LADO}, () => Math.random() - .5);
-    const F = [
-      (x, y) => ruido(x, y, 128, 128, 1) * .10 + ruido(x, y, 8, 8, 2) * .07,
-      (x, y) => { const o = x + ruido(x, y, 4, 3, 3) * 26, v = Math.sin(o / LADO * Math.PI * 2 * 9); return v * .09 + (v > .82 ? -.16 : 0) + ruido(x, y, 128, 6, 4) * .22; },
-      (x, y) => (y % 8 < 2 ? -.17 : .02) + ruido(x, y, 32, 128, 5) * .08,
-      (x, y) => ruido(x, y, 6, 6, 6) * .16 + ruido(x, y, 20, 20, 7) * .12 + ruido(x, y, 90, 90, 8) * .08,
-      (x, y) => fio[y] * .16 + ruido(x, y, 4, 64, 9) * .10,
-      (x, y) => Math.sin(x / LADO * Math.PI * 2 * 24) * .05 + ruido(x, y, 100, 40, 10) * .16 + ruido(x, y, 12, 12, 11) * .08
-    ];
-    F.forEach((f, k) => { for (let y = 0; y < LADO; y++) for (let x = 0; x < LADO; x++) { const i = ((k * LADO + y) * LADO + x) * 4, v = 128 * (1 + f(x, y)); d[i] = d[i + 1] = d[i + 2] = Math.max(0, Math.min(255, v)); d[i + 3] = 255; } });
+    const n = 8, d = new Uint8Array(LADO * LADO * 4 * n), sorte = Float32Array.from({length: 4096}, () => Math.random()), V = Math.PI * 2 / LADO;
+    const f = k => k * k * (3 - 2 * k), r = (p, q, s) => sorte[(p * 57 + q * 131 + s * 977) & 4095];
+    const ruido = (x, y, px, py, s) => { const a = x / LADO * px, b = y / LADO * py, i = a | 0, j = b | 0, u = f(a - i), v = f(b - j), i1 = (i + 1) % px, j1 = (j + 1) % py, c = r(i, j, s), e = r(i, j1, s); return (c + (r(i1, j, s) - c) * u) * (1 - v) + (e + (r(i1, j1, s) - e) * u) * v - .5; };
+    const fio = Array.from({length: LADO}, () => Math.random() - .5), sulco = (v, a, b) => f(Math.max(0, Math.min(1, (v - a) / (b - a))));
+    // h: altura em cada ponto. t: quanto a altura muda o tom. r: força do relevo. b: brilho. bh: brilho que segue a altura.
+    const F = [];
+    F[PLASTICO] = {h: (x, y) => ruido(x, y, 90, 90, 1) * .5 + ruido(x, y, 9, 9, 2) * .5, t: .1, r: .16, b: 1, bh: .5};
+    F[MADEIRA] = {h: (x, y) => { const o = y + ruido(x, y, 3, 4, 3) * 60, v = Math.sin(o * V * 7) * .5 + Math.sin(o * V * 15 + 1) * .2; return v * .5 - sulco(v, .5, .7) * .5 + ruido(x, y, 7, 128, 4) * .8 - (ruido(x, y, 24, 128, 12) > .36 ? .5 : 0); }, t: .2, r: .12, b: .3, bh: .3};
+    F[FOLHAS] = {h: (x, y) => (y % 8 < 2 ? -.8 : fio[y >> 3] * .5) + ruido(x, y, 32, 128, 5) * .35, t: .16, r: .06, b: .05, bh: 0};
+    F[ALGODAO] = {h: (x, y) => { const a = ruido(x, y, 5, 5, 6), w = a * 40; return a * .9 + Math.abs(ruido(x + w + 40 & 255, y + 2 * w + 80 & 255, 13, 13, 7)) * 1.3 + ruido(x, y, 64, 64, 8) * .35; }, t: .2, r: .5, b: 0, bh: 0};
+    F[METAL] = {h: (x, y) => fio[y] * .8 + ruido(x, y, 3, 128, 9) * .9 + ruido(x, y, 3, 3, 13) * .4, t: .17, r: .05, b: 1.3, bh: .9};
+    F[PAPELAO] = {h: (x, y) => Math.sin(x * V * 22) * .32 + ruido(x, y, 120, 50, 10) * .7 + ruido(x, y, 8, 8, 11) * .4 - (ruido(x, y, 60, 90, 14) > .42 ? .8 : 0), t: .14, r: .2, b: .06, bh: 0};
+    F[TECIDO] = {h: (x, y) => { const a = x >> 2, b = y >> 2, p = (a + b) & 1; return Math.sin((p ? x : y) % 4 / 4 * Math.PI) * .7 + (p ? .12 : -.12) + ruido(x, y, 10, 60, 15) * .3; }, t: .22, r: .12, b: .08, bh: 0};
+    F[CARTOLINA] = {h: (x, y) => ruido(x, y, 100, 60, 16) * .6 + ruido(x, y, 40, 110, 17) * .5 + ruido(x, y, 5, 5, 18) * .4, t: .13, r: .2, b: .05, bh: 0};
+    const alt = new Float32Array(LADO * LADO), por = v => Math.max(0, Math.min(255, v));
+    F.forEach(({h, t, r, b, bh}, k) => {
+      for (let y = 0; y < LADO; y++) for (let x = 0; x < LADO; x++) alt[y * LADO + x] = h(x, y);
+      let i = k * LADO * LADO * 4; // o relevo é a diferença para o vizinho do lado da luz
+      for (let y = 0; y < LADO; y++) for (let x = 0; x < LADO; x++, i += 4) { const a = alt[y * LADO + x], z = alt[(y + 1 & 255) * LADO + (x + 1 & 255)]; d[i] = por(128 * (1 + a * t + (a - z) * r)); d[i + 1] = por(128 * (b + a * bh)); d[i + 3] = 255; }
+    });
     const t = new T.DataArrayTexture(d, LADO, LADO, n); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
   })();
-  const camada = {[COR.pau]: 1, 0xb8692e: 1, 0xc67f3a: 1, 0xf0c485: 1, [COR.papel]: 2, 0xffffff: 3, [COR.metal]: 4, 0xdfe5ea: 4, 0xc98f52: 5};
+  const camada = {[COR.pau]: MADEIRA, 0xb8692e: MADEIRA, 0xc67f3a: MADEIRA, 0xf0c485: MADEIRA, [COR.papel]: FOLHAS, 0xffffff: ALGODAO, [COR.metal]: METAL, 0xdfe5ea: METAL, 0xc98f52: PAPELAO};
   function comTextura(m) {
     m.onBeforeCompile = s => {
       s.uniforms.pilha = {value: pilha};
       s.vertexShader = 'attribute vec3 grao; varying vec3 vGrao;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vGrao = grao;');
-      s.fragmentShader = 'precision mediump sampler2DArray; uniform sampler2DArray pilha; varying vec3 vGrao;\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb *= texture(pilha, vec3(vGrao.xy, floor(vGrao.z + .5))).r * 1.992;');
+      s.fragmentShader = 'precision mediump sampler2DArray; uniform sampler2DArray pilha; varying vec3 vGrao;\n' + s.fragmentShader
+        .replace('#include <color_fragment>', '#include <color_fragment>\n vec2 toque = texture(pilha, vec3(vGrao.xy, floor(vGrao.z + .5))).rg * 1.992; diffuseColor.rgb *= toque.r;')
+        .replace('#include <specularmap_fragment>', 'float specularStrength = toque.g;');
     };
     return m;
   }
-  const plast = comTextura(new T.MeshPhongMaterial({vertexColors: true, shininess: 55, specular: 0x3a3a3a, side: T.DoubleSide}));
+  // Manchas largas e suaves no chão, para o desenho repetido não aparecer de longe.
+  function comManchas(m, forca) {
+    m.onBeforeCompile = s => {
+      s.uniforms.pilha = {value: pilha};
+      s.vertexShader = 'varying vec2 vChao;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vChao = (modelMatrix * vec4(position, 1.)).xz * .0125;');
+      s.fragmentShader = 'precision mediump sampler2DArray; uniform sampler2DArray pilha; varying vec2 vChao;\n' + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>\n diffuseColor.rgb *= 1. + (texture(pilha, vec3(vChao, ${ALGODAO}.), 2.).r * 1.992 - 1.) * ${forca.toFixed(2)};`);
+    };
+    m.customProgramCacheKey = () => 'manchas' + forca; return m;
+  }
+  const plast = comTextura(new T.MeshPhongMaterial({vertexColors: true, shininess: 55, specular: 0x4a4a4a, side: T.DoubleSide}));
   const caraMat = new T.MeshBasicMaterial({vertexColors: true, side: T.DoubleSide});
   const o3 = new T.Object3D(), cx = new T.Color();
   class Pecas {
-    constructor(dens = .3) { this.g = []; this.dens = dens; } // dens: quantas vezes a textura cabe em uma unidade
+    constructor(dens = .3) { this.g = []; this.dens = dens; this.mat = null; } // dens: quantas vezes a textura cabe em uma unidade
+    usa(n = null) { this.mat = n; return this; } // material das próximas peças; vazio volta a escolher pela cor
     por(geo, cor, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, s = 1) {
-      const g = geo.clone(), p = g.attributes.position, nn = g.attributes.normal, t = new Float32Array(p.count * 3), cam = camada[cor] ?? 0; g.deleteAttribute('uv');
+      const g = geo.clone(), p = g.attributes.position, nn = g.attributes.normal, t = new Float32Array(p.count * 3), cam = this.mat ?? camada[cor] ?? PLASTICO; g.deleteAttribute('uv');
       const e = Array.isArray(s) ? s : [s, s, s];
       for (let i = 0; i < p.count; i++) { // a textura vem de cima, da frente ou do lado, conforme a face
         const X = p.getX(i) * e[0], Y = p.getY(i) * e[1], Z = p.getZ(i) * e[2], a = Math.abs(nn.getX(i)), b = Math.abs(nn.getY(i)), c = Math.abs(nn.getZ(i)), d = this.dens;
@@ -103,13 +124,15 @@ const Mundo = (() => {
   function solta(g) { cena.remove(g); g.traverse(m => { if (m.isMesh && m.geometry === AURA) m.material.dispose(); }); }
 
   // ---- ventilador ----
+  let moldeVento; // as malhas são feitas uma vez e reaproveitadas
   function ventilador() {
-    const g = new T.Group(), p = new Pecas(1).por(cil(3, 3.4, .8, 32), COR.branco, 0, .4).por(cil(.35, .45, 40, 14), COR.branco, 0, -19).por(bola(1.1), COR.branco, 0, 0, -.9);
+    const g = new T.Group(); if (moldeVento) { const h = moldeVento[1].clone(); g.add(moldeVento[0].clone(), h); g.userData.helice = h; cena.add(g); return g; }
+    const p = new Pecas(1).por(cil(3, 3.4, .8, 32), COR.branco, 0, .4).por(cil(.35, .45, 40, 14), COR.branco, 0, -19).por(bola(1.1), COR.branco, 0, 0, -.9);
     for (const k of [1, 2, 3, 4]) p.por(new T.TorusGeometry(k, k === 4 ? .22 : .06, 8, 40), k === 4 ? COR.azul : COR.branco, 0, 0, 1.1);
     for (let i = 0; i < 12; i++) p.por(cil(.05, .05, 4, 5), COR.branco, Math.cos(i * Math.PI / 6) * 2, Math.sin(i * Math.PI / 6) * 2, 1.1, 0, 0, i * Math.PI / 6 + Math.PI / 2);
     p.g.splice(0, 1);
     const h = new Pecas(1).por(cil(.7, .7, .7, 20), COR.verm, 0, 0, 0, Math.PI / 2); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; h.por(bola(1, 14), COR.amar, Math.cos(a) * 1.9, Math.sin(a) * 1.9, 0, .35, 0, a, [1.7, .85, .12]); }
-    const helice = h.malha(); g.add(p.malha(), helice); g.userData.helice = helice; cena.add(g); return g;
+    const helice = h.malha(), grade = p.malha(); moldeVento = [grade, helice]; g.add(grade, helice); g.userData.helice = helice; cena.add(g); return g;
   }
 
   // ---- avião: folha de caderno dobrada ----
@@ -118,6 +141,7 @@ const Mundo = (() => {
     c.fillStyle = '#7fb2ee'; for (let y = 30; y < h; y += 62) c.fillRect(0, y, w, 7);
     c.fillStyle = '#ef6a6a'; c.fillRect(118, 0, 9, h);
     for (let i = 0; i < 900; i++) { c.strokeStyle = i % 2 ? '#8a7f6a1c' : '#ffffff55'; c.lineWidth = 1.5; const x = Math.random() * w, y = Math.random() * h, a = Math.random() * 7; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * 16, y + Math.sin(a) * 16); c.stroke(); } // fibras do papel
+    for (let i = 0; i < 46; i++) { let x = Math.random() * w, y = Math.random() * h, a = Math.random() * 7; const p = [[x, y]]; for (let k = 0; k < 4; k++) { a += Math.random() - .5; p.push([x += Math.cos(a) * 46, y += Math.sin(a) * 46]); } for (const [cor, d] of [['#6d7aa02e', 0], ['#ffffffb0', 3]]) { c.strokeStyle = cor; c.lineWidth = 3; c.beginPath(); p.forEach(([q, z], k) => k ? c.lineTo(q + d, z + d) : c.moveTo(q + d, z + d)); c.stroke(); } } // vincos de papel usado
     for (const [cor, xs] of [['#f4661b', [22, 92]], ['#1266e3', [w - 92, w - 22]]]) { c.strokeStyle = cor + 'cc'; c.lineWidth = 9; c.lineCap = 'round'; c.beginPath(); for (let y = 40; y < h * .5; y += 13) { c.moveTo(xs[0] + Math.random() * 10, y); c.lineTo(xs[1] - Math.random() * 10, y - 20); } c.stroke(); } // lápis de cor na ponta das asas
   });
   const ESP = 2.35, COMP = 5.2, NARIZ = -2.9; // meia envergadura, comprimento, ponta
@@ -164,13 +188,15 @@ const Mundo = (() => {
   // ---- sombra do avião e risco de ar na ponta das asas ----
   const sombraNave = (() => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array([0, 0, NARIZ, -ESP, 0, NARIZ + COMP * .95, 0, 0, NARIZ + COMP, 0, 0, NARIZ, 0, 0, NARIZ + COMP, ESP, 0, NARIZ + COMP * .95]), 3)); const m = new T.Mesh(g, new T.MeshBasicMaterial({color: 0x10233f, transparent: true, opacity: .3, depthWrite: false, side: T.DoubleSide})); m.frustumCulled = false; cena.add(m); return m; })();
   const PONTOS = 16, riscos = [-1, 1].map(l => { const g = new T.BufferGeometry(), idx = []; for (let i = 0; i < PONTOS - 1; i++) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); g.setIndex(idx); g.setAttribute('position', new T.BufferAttribute(new Float32Array(PONTOS * 6), 3).setUsage(T.DynamicDrawUsage)); const m = new T.Mesh(g, new T.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: .55, depthWrite: false, side: T.DoubleSide})); m.frustumCulled = false; cena.add(m); return {l, m, h: []}; });
-  const ponta = new T.Vector3();
+  const ponta = new T.Vector3(); let relogio = 0, agora = 0;
   function rastro(nave, forca, dt) {
     sombraNave.position.set(nave.position.x + nave.position.y * .3, .12, nave.position.z); sombraNave.rotation.y = nave.rotation.y; sombraNave.scale.setScalar(1 - nave.position.y * .02);
+    relogio += dt; agora += dt; const novo = relogio >= 1 / 65; if (novo) relogio = 0; // o risco some pela idade: mesmo comprimento em qualquer tela
     for (const {l, m, h} of riscos) {
       ponta.set(l * ESP * .97, .35, NARIZ + COMP * .78); nave.updateMatrixWorld(); ponta.applyMatrix4(nave.matrixWorld);
-      h.unshift([ponta.x, ponta.y, ponta.z, forca]); if (h.length > PONTOS) h.length = PONTOS;
-      const a = m.geometry.attributes.position; for (let i = 0; i < PONTOS; i++) { const [x, y, z, f] = h[Math.min(i, h.length - 1)], w = .09 * f * (1 - i / (PONTOS - 1)); a.setXYZ(i * 2, x, y + w, z); a.setXYZ(i * 2 + 1, x, y - w, z); } a.needsUpdate = true; m.visible = forca > .02 || h.some(p => p[3] > .02);
+      if (h.length && Math.abs(h[0][2] - ponta.z) > 50) h.length = 0;
+      if (novo || !h.length) h.unshift([ponta.x, ponta.y, ponta.z, forca, agora]); else h[0] = [ponta.x, ponta.y, ponta.z, forca, agora]; if (h.length > PONTOS) h.length = PONTOS;
+      const a = m.geometry.attributes.position; for (let i = 0; i < PONTOS; i++) { const [x, y, z, f, t] = h[Math.min(i, h.length - 1)], w = .09 * f * Math.max(0, 1 - (agora - t) / .22); a.setXYZ(i * 2, x, y + w, z); a.setXYZ(i * 2 + 1, x, y - w, z); } a.needsUpdate = true; m.visible = forca > .02 || h.some(p => p[3] > .02);
     }
   }
   // Prepara arcos e materiais antes do primeiro voo, para não travar no "Jogar".
@@ -193,16 +219,24 @@ const Mundo = (() => {
   }
 
   // ---- qualidade: a nitidez baixa sozinha se o aparelho não der conta, e volta se sobrar folga ----
-  let nivel = 0, soma = 0, n = 0, teto = 0, pula = 30;
-  const NIVEIS = [1.5, 1, .8, .6];
-  function tamanho() { r.setPixelRatio(Math.min(devicePixelRatio || 1, NIVEIS[nivel])); r.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.fov = camera.aspect < 1 ? 74 : 58; camera.updateProjectionMatrix(); }
+  const NIVEIS = [...new Set([1.5, 1, .8, .6].map(v => Math.min(devicePixelRatio || 1, v)))];
+  let nivel = 0, soma = 0, n = 0, pula = 30, boas = 0, voltas = 0, lento = 0, trava = false, empe = null;
+  function tamanho() {
+    const w = Math.max(1, innerWidth), h = Math.max(1, innerHeight), pe = w < h;
+    r.setPixelRatio(Math.min(devicePixelRatio || 1, NIVEIS[nivel])); r.setSize(w, h, false); camera.aspect = w / h;
+    if (pe !== empe) { empe = pe; camera.fov = pe ? 74 : 58; } camera.updateProjectionMatrix();
+  }
   addEventListener('resize', tamanho); tamanho();
+  function muda(k) { nivel = k; boas = 0; pula = 10; tamanho(); }
   function mede(dt) {
     if (dt > .25 || pula-- > 0) return; soma += dt; if (++n < 45) return;
-    const m = soma / n; soma = n = 0;
-    if (m > 1 / 45 && nivel < 3) { nivel++; teto = nivel; tamanho(); pula = 10; }
-    else if (m < 1 / 57 && nivel > teto) { nivel--; tamanho(); pula = 10; }
+    const m = soma / n, fim = NIVEIS.length - 1; soma = n = 0; boas = m < 1 / 49 ? boas + 1 : 0;
+    if (m > 1 / 45 && !trava) {
+      if (nivel === 0) lento = m;
+      if (nivel < fim) muda(nivel + 1);
+      else if (fim && m > lento * .9) { trava = true; muda(0); } // baixar não ajudou (tela de 30 quadros, por exemplo): fica bonito
+    } else if (boas > 6 && nivel > 0 && voltas < 2) { voltas++; muda(nivel - 1); }
   }
 
-  return {T, COR, Pecas, caixa, cil, bola, giro, tela, TAMPA: TAMPALEVE, comTextura, matPapel, aviaoGeo, rastro, aquece, TIPOS, cena, camera, render: () => r.render(cena, camera), arco, solta, ventilador, aviao, solto, andaBits, mede, tamanho, get nivel() { return nivel; }, info: r.info};
+  return {T, COR, Pecas, caixa, cil, bola, giro, tela, TAMPA: TAMPALEVE, MAT: {PLASTICO, MADEIRA, FOLHAS, ALGODAO, METAL, PAPELAO, TECIDO, CARTOLINA}, comTextura, comManchas, matPapel, aviaoGeo, rastro, aquece, TIPOS, cena, camera, render: () => r.render(cena, camera), arco, solta, ventilador, aviao, solto, andaBits, mede, tamanho, get nivel() { return nivel; }, info: r.info};
 })();

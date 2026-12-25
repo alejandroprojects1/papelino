@@ -4,6 +4,7 @@ const Som = (() => {
   let ctx, saida, efeitos, banda, ar, helice, ligado = true, passo = 0, prox = 0, ultimaVirada = 0;
   const B = {}, cordas = {};
   try { ligado = localStorage.getItem('papelino.som') !== 'nao'; } catch {}
+  try { speechSynthesis.getVoices(); } catch {} // o navegador só carrega as vozes depois do primeiro pedido
   const acaso = () => Math.random() * 2 - 1, hz = m => 440 * 2 ** ((m - 69) / 12);
 
   // ---- instrumentos ----
@@ -102,6 +103,8 @@ const Som = (() => {
         const f = new SpeechSynthesisUtterance(t); f.voice = voz; f.lang = voz.lang; abafa = performance.now() + 1900; speechSynthesis.speak(f); // a música abaixa para a voz aparecer
       } catch {}
     },
+    // Aba escondida: o vento e o eco também param.
+    dorme() { if (ctx) ctx.suspend().catch(() => {}); }, volta() { if (ctx) acorda(); },
     cala() { try { speechSynthesis.cancel(); } catch {} abafa = 0; },
     clique() { if (pronto()) toca(B.tecla, 0, .7); },
     fim(n) { if (!pronto()) return; [60, 64, 67, 72].slice(0, n + 1).forEach((m, i) => { nota(m, i * .15, .6); nota(m + 12, i * .15 + .02, .35); }); [60, 64, 67, 72, 76].forEach((m, i) => nota(m, .15 * (n + 1) + .1 + i * .02, .4)); toca(B.bumbo, .15 * (n + 1) + .1, .7); },

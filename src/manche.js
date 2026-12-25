@@ -79,7 +79,8 @@ const Manche = (() => {
     bola.style.left = toque.x0 + 'px'; bola.style.top = toque.y0 + 'px';
     bola.firstElementChild.style.transform = `translate(${toque.x * RAIO * .8}px,${-toque.y * RAIO * .8}px)`;
   }
-  cena.addEventListener('pointerdown', e => { if (toque) return; toque = {id: e.pointerId, x0: e.clientX, y0: e.clientY, x: 0, y: 0}; try { cena.setPointerCapture(e.pointerId); } catch {} mostraToque(); });
+  cena.addEventListener('contextmenu', e => e.preventDefault());
+  cena.addEventListener('pointerdown', e => { if (toque || e.button > 0) return; toque = {id: e.pointerId, x0: e.clientX, y0: e.clientY, x: 0, y: 0}; try { cena.setPointerCapture(e.pointerId); } catch {} mostraToque(); });
   cena.addEventListener('pointermove', e => {
     if (!toque || e.pointerId !== toque.id) return;
     const x = (e.clientX - toque.x0) / RAIO, y = (toque.y0 - e.clientY) / RAIO, m = Math.max(1, Math.hypot(x, y));

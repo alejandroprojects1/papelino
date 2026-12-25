@@ -10,7 +10,7 @@ if (Mundo) (() => {
     normal: {tempo: 3.7, vel: 17, raio: 3},
     rapido: {tempo: 2.8, vel: 23, raio: 2.7}
   };
-  const TOTAL = 12, LADO = 5.2, X = 9, YMIN = 2.4, YMAX = 14, VLADO = 11.5, VENTO = 4.2, VENTOS = {4: 1, 7: -1, 10: 1} // passagem: lado para onde sopra;
+  const TOTAL = 12, LADO = 5.2, X = 9, YMIN = 2.4, YMAX = 14, VLADO = 11.5, VENTO = 4.2, VENTOS = {4: 1, 7: -1, 10: 1}; // passagem: lado para onde sopra
 
   // Roteiro do voo: cada passagem pede um hardware (alvo) e mostra dois arcos, um certo e um errado.
   const mistura = l => { l = [...l]; for (let i = l.length - 1; i > 0; i--) { const k = Math.random() * (i + 1) | 0; [l[i], l[k]] = [l[k], l[i]]; } return l; };
@@ -21,10 +21,11 @@ if (Mundo) (() => {
       return {alvo, vento: VENTOS[i] || 0, arcos: [{hw: alvo, x: LADO * lados[i], y: y + dy / 2, tipo: tipos[i % 5]}, {hw: outro, x: -LADO * lados[i], y: y - dy / 2, tipo: tipos[(i + 2) % 5]}]};
     });
   }
+  const VOLTA = 88000; // depois de muitas partidas, volta ao começo do mundo. Neste passo todos os desenhos do chão se repetem.
   const H = Hardware.dados, no = h => (H[h].a === 'a' ? 'na ' : 'no ');
 
   const av = Mundo.aviao();
-  const S = {modo: 'inicio', ritmo: 'calmo', t: 0, x: 0, y: 8, z: 0, vx: 0, vy: 0, amassa: 0, tonto: 0, feliz: 0, pisca: 2, serie: 0, certos: 0, feitos: 0, portas: [], ventos: [], sopro: 0, rola: 0, incl: 0, inclV: 0, nariz: 0, narizV: 0, sobe: false, pose: 1, cam: 0, imune: 0};
+  const S = {modo: 'inicio', ritmo: 'calmo', t: 0, x: 0, y: 8, z: 0, vx: 0, vy: 0, amassa: 0, tonto: 0, feliz: 0, pisca: 2, serie: 0, certos: 0, feitos: 0, portas: [], ventos: [], sopro: 0, rola: 0, incl: 0, inclV: 0, nariz: 0, narizV: 0, sobe: false, pose: 1, fimT: 0};
   let vel = 13; // no início o avião só passeia
   try { const g = localStorage.getItem('papelino.ritmo'); if (RITMOS[g]) S.ritmo = g; } catch {}
 
@@ -32,7 +33,8 @@ if (Mundo) (() => {
   function decola() {
     Som.acorda(); Som.clique(); Som.decola(); limpa();
     const r = RITMOS[S.ritmo], passo = r.tempo * r.vel;
-    Object.assign(S, {modo: 'voo', x: 0, y: 2.4, vx: 0, vy: 0, incl: 0, inclV: 0, nariz: 0, narizV: 0, sobe: true, amassa: 0, tonto: 0, serie: 0, certos: 0, feitos: 0, sopro: 0, imune: 0, r});
+    Object.assign(S, {modo: 'voo', x: 0, y: 2.4, vx: 0, vy: 0, incl: 0, inclV: 0, nariz: 0, narizV: 0, sobe: true, amassa: 0, tonto: 0, serie: 0, certos: 0, feitos: 0, sopro: 0, r});
+    if (S.z < -VOLTA) S.z += VOLTA;
     S.erros = []; S.portas = roteiro().map((p, i) => {
       const z = S.z - 55 - i * passo;
       if (p.vento) { const g = Mundo.ventilador(); g.position.set(-p.vento * 15, 8, z + passo * .5); g.rotation.y = p.vento * Math.PI / 2; S.ventos.push({g, z: z + passo * .5, meio: passo * .3, lado: p.vento}); }
@@ -70,7 +72,7 @@ if (Mundo) (() => {
     S.feitos++; placar(); pede();
   }
   function acaba() {
-    S.modo = 'fim'; S.cam = 0; corpo.classList.remove('joga'); corpo.classList.add('acabou'); $('aviso').classList.remove('vem'); armaPronto = false;
+    S.modo = 'fim'; S.fimT = 0; corpo.classList.remove('joga'); corpo.classList.add('acabou'); $('aviso').classList.remove('vem'); armaPronto = false;
     const n = S.portas.length, c = S.certos, e = c >= n * .9 ? 3 : c >= n * .6 ? 2 : c >= n * .3 ? 1 : 0;
     $('estrelas').innerHTML = [1, 2, 3].map(k => `<svg viewBox="0 0 24 24" class="${k <= e ? 'sim' : ''}"><path d="M12 1.8l3.1 6.5 7.1.9-5.2 4.9 1.3 7.1L12 17.7l-6.3 3.5L7 14.1 1.8 9.2l7.1-.9z"/></svg>`).join('');
     $('ftit').textContent = ['Bom começo!', 'Bom voo!', 'Que voo!', 'Voo perfeito!'][c === n ? 3 : Math.min(e, 2)];
@@ -79,7 +81,7 @@ if (Mundo) (() => {
     $('frev').textContent = S.erros.length ? 'Para rever: ' + S.erros.slice(0, 4).map(h => H[h].nome).join(', ') + (S.erros.length > 4 ? '...' : '') : '';
     $('fim').hidden = false; $('bnovo').focus({preventScroll: true}); Som.fim(e); $('dica').classList.remove('vem');
   }
-  function inicio() { Som.cala(); limpa(); S.modo = 'inicio'; corpo.classList.remove('joga', 'acabou'); $('fim').hidden = $('pausa').hidden = true; $('dica').classList.remove('vem'); armaPronto = false; telaInicio(); $('bjoga').focus({preventScroll: true}); }
+  function inicio() { Som.cala(); limpa(); S.modo = 'inicio'; corpo.classList.remove('joga', 'acabou'); $('fim').hidden = $('pausa').hidden = true; $('dica').classList.remove('vem'); $('aviso').classList.remove('vem'); armaPronto = false; telaInicio(); $('bjoga').focus({preventScroll: true}); }
   function telaInicio() {
     document.querySelectorAll('#ritmo button').forEach(b => b.setAttribute('aria-pressed', b.dataset.r === S.ritmo));
     let m = 0; try { m = +localStorage.getItem('papelino.melhor.' + S.ritmo) || 0; } catch {} $('rec').textContent = m ? `Recorde: ${m} de ${TOTAL} peças` : '';
@@ -89,7 +91,7 @@ if (Mundo) (() => {
 
   // ---- um passo do mundo ----
   function passo(dt) {
-    S.t += dt; const voo = S.modo === 'voo';
+    S.t += dt; S.fimT += dt; const voo = S.modo === 'voo';
     vel = perto(vel, voo ? S.r.vel * (1 - lim(S.vy, -9, 9) * .018) : 13, 2.5, dt); // subir custa velocidade, descer devolve
     S.z -= vel * dt;
     let e = {x: 0, y: 0};
@@ -141,12 +143,12 @@ if (Mundo) (() => {
     const n = av.nave; n.position.set(S.x, S.y + Math.sin(S.t * 2.3) * .1, S.z);
     S.pose = perto(S.pose, S.modo === 'voo' || S.modo === 'pausa' ? 0 : 1, 3, dt); // nas telas ele se mostra de cima
     n.rotation.set(S.pose * -.46 + .16 + S.nariz * .2 + S.vy * .02 + Math.sin(S.t * 1.7) * .02, -S.vx * .022, S.rola + S.pose * .12 + Math.sin(S.t * 1.3) * .03 + (S.tonto > 0 ? Math.sin(S.t * 22) * .25 * S.tonto : 0), 'YXZ');
-    av.dobra(.22 + Math.sin(S.t * 11) * .035 + S.vy * -.022 + Math.abs(S.vx) * .012, (S.vx - ax) * -.35 + Math.sin(S.t * 8) * .02, S.amassa);
+    av.dobra(.22 + Math.sin(S.t * 11) * .035 + S.vy * -.022 + Math.abs(S.vx) * .012, (S.vx - ax) / Math.max(dt, .001) * -.0058 + Math.sin(S.t * 8) * .02, S.amassa);
     S.pisca -= dt; if (S.pisca < -.13) S.pisca = 2 + Math.random() * 3;
     av.olhos.forEach((o, i) => { o.rotation.x = 1.12 - S.pose * .5; o.scale.set(1 + S.feliz * .16, (S.pisca < 0 ? .12 : 1) * (S.amassa > .35 ? .55 + i * .5 : 1) + S.feliz * .16, 1); o.userData.pup.position.set(lim(S.vx * .016, -.14, .14), lim(S.vy * .014, -.12, .12), 0); });
     av.boca.scale.set(1 + S.feliz * .4, S.amassa > .35 ? -.7 : 1 + S.feliz * .6, 1);
     Mundo.rastro(n, voo ? lim(Math.abs(S.incl) * 1.1 + Math.max(0, -S.vy) * .06 - .25, 0, 1) : 0, dt);
-    Mundo.andaBits(dt); Cenario.acompanha(S.z, S.t, S.modo === 'voo' ? 24 : 170); foco(dt);
+    Mundo.andaBits(dt); foco(dt); Cenario.acompanha(S.z, S.t, cam.getWorldDirection(A).z > 0 ? 170 : 24);
     Som.voo(voo ? .35 + Math.hypot(S.vx, S.vy) / VLADO * .5 + Math.max(0, vel / S.r.vel - 1) + Math.abs(S.sopro) * .5 : .1, voo ? zumbe : 0);
     Som.musica(voo ? S.serie : 0, voo ? {calmo: .29, normal: .26, rapido: .225}[S.ritmo] : .31, voo);
   }
@@ -160,7 +162,7 @@ if (Mundo) (() => {
     else if (pe) { A.set(3.4, 10, -9.6); B.set(S.x - .2, 7.6, 0); }
     else { A.set(4.4, 9.7, -6.6); B.set(S.x + 2.9, 7.9, 0); }
     // olho e alvo são relativos ao z do avião
-    S.cam = Math.min(1, S.cam + dt); const q = S.modo === 'voo' ? 5 : 3;
+    const q = S.modo === 'voo' ? 5 : 3;
     olho.x = perto(olho.x, A.x, q, dt); olho.y = perto(olho.y, A.y, q, dt); olho.z = perto(olho.z, A.z, q, dt);
     alvo.x = perto(alvo.x, B.x, q, dt); alvo.y = perto(alvo.y, B.y, q, dt); alvo.z = perto(alvo.z, B.z, q, dt);
     cam.position.set(olho.x, olho.y, olho.z + z); cam.lookAt(alvo.x, alvo.y, alvo.z + z);
@@ -177,6 +179,7 @@ if (Mundo) (() => {
     if (tinha && !on && S.modo === 'voo') pausa('O manche soltou. Confira o cabo.'); tinha = on;
     if (!$('manche').hidden) { armaPronto = false; segura = 0; return telaManche(); }
     if (S.modo === 'voo') return;
+    if (S.modo === 'fim' && S.fimT < 1.5) { armaPronto = false; return; } // dá tempo de ver as estrelas
     const b = Manche.botao(), [x, y] = Manche.cru();
     if (!armaPronto) { if (!b && !x && !y) armaPronto = true; segura = 0; return; }
     segura = Math.abs(y) > .5 && Math.abs(x) < .5 ? segura + dt : 0;
@@ -207,8 +210,10 @@ if (Mundo) (() => {
   $('bmanche').onclick = () => { ensinado = false; $('manche').hidden = false; telaManche(); $('bfecha').focus(); };
   $('bfecha').onclick = fechaManche; $('bensina').onclick = () => { Manche.comeca(); telaManche(); }; $('bpula').onclick = () => { Manche.pulaBotao(); ensinado = true; }; $('binverte').onclick = () => { Manche.viraVertical(); telaManche(); };
   addEventListener('keydown', e => { if (e.repeat || (e.code !== 'Escape' && e.code !== 'KeyP')) return; if (!$('manche').hidden) fechaManche(); else S.modo === 'voo' ? pausa() : volta(); });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) pausa(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { pausa(); Som.dorme(); } else Som.volta(); });
   addEventListener('pointerdown', () => Som.acorda()); addEventListener('keydown', () => Som.acorda());
+
+  $('topo').addEventListener('click', () => S.modo === 'voo' && document.activeElement?.blur?.()); // para a barra de espaço não apertar o botão de novo
 
   // ---- laço ----
   let ant = 0, manual = false;
