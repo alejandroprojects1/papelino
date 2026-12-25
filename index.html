@@ -26,6 +26,8 @@ svg{fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-l
 #aviso,#dica{position:fixed;left:50%;translate:-50% 0;pointer-events:none;opacity:0;scale:.85;transition:opacity .2s,scale .2s;text-align:center;z-index:1}
 #aviso.vem,#dica.vem{opacity:1;scale:1}
 #alvo{display:none;position:fixed;left:50%;translate:-50% 0;top:calc(3.6rem + env(safe-area-inset-top));z-index:1;background:#fff;color:#14161b;border-radius:3rem;padding:.55rem 1.8rem .7rem;font:600 clamp(1.4rem,3vw,2.3rem)/1.1 Gabarito;box-shadow:0 .5rem 1.6rem #0003;white-space:nowrap}.joga #alvo:not(:empty){display:block}#alvo b{font-weight:800;font-size:1.25em}
+#agua{position:fixed;left:50%;translate:-50% 0;bottom:calc(6.1rem + env(safe-area-inset-bottom));z-index:1;display:flex;align-items:center;gap:.6rem;background:#14161bc0;border-radius:2rem;padding:.5rem 1.1rem .5rem .8rem;opacity:0;transition:opacity .3s;pointer-events:none}.joga #agua.vem{opacity:1}
+#agua svg{width:2rem;fill:#6fb1ff;stroke:#fff;stroke-width:1.8}#agua i{width:min(15rem,46vw);height:1.1rem;border-radius:1rem;background:#ffffff38;overflow:hidden}#agua b{display:block;height:100%;border-radius:1rem;background:#4f9bff;transform-origin:0 50%;transform:scaleX(0)}#agua.muito b{background:#ff5a3c}
 #aviso{top:24%;width:94vw;font:800 clamp(2.8rem,9vw,6rem)/1 Gabarito;letter-spacing:-.03em;text-shadow:0 2px 3px #0007,0 3px 18px #0008}
 #dica{bottom:calc(1.6rem + env(safe-area-inset-bottom));background:#14161be0;border-radius:1.6rem;padding:.8rem 1.4rem;font-weight:700;font-size:1.35rem;width:max-content;max-width:92vw}
 #toque{position:fixed;width:8rem;height:8rem;margin:-4rem;border-radius:50%;background:#14161b30;box-shadow:inset 0 0 0 .2rem #fff8;pointer-events:none}
@@ -56,7 +58,7 @@ h2{font:800 2.4rem/1.05 Gabarito;letter-spacing:-.03em}#mtxt{font-size:1.35rem;f
 #estrelas{display:flex;gap:.6rem}#estrelas svg{width:clamp(3.4rem,8vw,5.5rem);stroke:none;fill:#14161b55}#estrelas .sim{fill:#ffd23f;filter:drop-shadow(0 4px 0 #b87d00)}
 @media(min-width:48rem){#inicio{padding-left:6vw}h1{font-size:clamp(5rem,10.5vw,10rem)}#fim .acoes{grid-template-columns:1fr 1fr;max-width:36rem;align-items:center}}
 @media(max-width:47.9rem){#trilha{top:calc(5.4rem + env(safe-area-inset-top))}#alvo{top:calc(7rem + env(safe-area-inset-top));font-size:min(1.4rem,6vw)}#aviso{top:24%}}
-@media(max-height:30rem){#trilha{top:calc(.3rem + env(safe-area-inset-top))}#alvo{top:calc(1.9rem + env(safe-area-inset-top));font-size:1.2rem;padding:.35rem 1.2rem .45rem}#inicio{padding-top:4.1rem;padding-bottom:.8rem}h1{font-size:3.6rem}h1 small{font-size:1.1rem;margin-top:.3rem}.acoes{gap:.45rem}#inicio .pri{min-height:3.2rem}#inicio .claro{min-height:2.8rem;font-size:1.1rem}#ritmo button{min-height:2.75rem}#fim h2{font-size:2.4rem}#estrelas svg{width:2.8rem}#fim .acoes{grid-template-columns:1fr 1fr;max-width:32rem}#fim{gap:.35rem}#dica{bottom:.6rem;font-size:1.05rem}}
+@media(max-height:30rem){#trilha{gap:.16rem;padding:.3rem .45rem}#trilha i{width:.46rem}#agua{bottom:4rem;padding:.25rem .8rem .25rem .5rem}#agua svg{width:1.4rem}#agua i{height:.8rem}#trilha{top:calc(.3rem + env(safe-area-inset-top))}#alvo{top:calc(1.9rem + env(safe-area-inset-top));font-size:1.2rem;padding:.35rem 1.2rem .45rem}#inicio{padding-top:4.1rem;padding-bottom:.8rem}h1{font-size:3.6rem}h1 small{font-size:1.1rem;margin-top:.3rem}.acoes{gap:.45rem}#inicio .pri{min-height:3.2rem}#inicio .claro{min-height:2.8rem;font-size:1.1rem}#ritmo button{min-height:2.75rem}#fim h2{font-size:2.4rem}#estrelas svg{width:2.8rem}#fim .acoes{grid-template-columns:1fr 1fr;max-width:32rem}#fim{gap:.35rem}#dica{bottom:.6rem;font-size:1.05rem}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(max-height:22rem){#inicio{padding-top:3.7rem;padding-bottom:.5rem}h1{font-size:2.6rem}h1 small{display:none}.acoes{gap:.35rem}#rec{font-size:.95rem;line-height:1.1}#inicio .pri{min-height:2.8rem;font-size:1.35rem}#inicio .claro{min-height:2.75rem}#ritmo{padding:.15rem}}
 </style></head><body>
@@ -70,6 +72,7 @@ h2{font:800 2.4rem/1.05 Gabarito;letter-spacing:-.03em}#mtxt{font-size:1.35rem;f
 </div>
 <div id="trilha" aria-hidden="true"></div>
 <div id="alvo" role="status"></div>
+<div id="agua" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/></svg><i><b></b></i></div>
 <div id="aviso" role="status"></div>
 <div id="dica"></div>
 <div id="toque" hidden><i></i></div>
@@ -3947,7 +3950,7 @@ void main() {
 // Todo som nasce aqui, no navegador. Nenhum arquivo de áudio.
 // Os instrumentos são calculados uma vez e guardados; tocar depois custa quase nada.
 const Som = (() => {
-  let ctx, saida, efeitos, ar, helice, ligado = true, ultimaVirada = 0;
+  let ctx, saida, efeitos, ar, agua, helice, ligado = true, ultimaVirada = 0;
   const B = {}, cordas = {};
   try { ligado = localStorage.getItem('papelino.som') !== 'nao'; } catch {}
   try { speechSynthesis.getVoices(); } catch {} // o navegador só carrega as vozes depois do primeiro pedido
@@ -3985,7 +3988,7 @@ const Som = (() => {
         instrumentos();
         const chiado = grava(2.5, (d, n) => { for (let i = 0; i < n; i++) d[i] = acaso(); });
         const vento = (tipo, f, q) => { const s = ctx.createBufferSource(), b = ctx.createBiquadFilter(), g = G(0); s.buffer = chiado; s.loop = true; b.type = tipo; b.frequency.value = f; b.Q.value = q; s.connect(b).connect(g).connect(saida); s.start(); return {f: b, g}; };
-        ar = vento('bandpass', 500, .7); helice = vento('lowpass', 260, 3);
+        ar = vento('bandpass', 500, .7); helice = vento('lowpass', 260, 3); agua = vento('bandpass', 2600, .5);
         const bate = ctx.createOscillator(), fundo = G(0); bate.frequency.value = 21; bate.connect(fundo).connect(helice.g.gain); bate.start(); helice.fundo = fundo; // as pás cortando o ar
       }
       if (ctx.state !== 'running') ctx.resume().catch(() => {});
@@ -4030,6 +4033,7 @@ const Som = (() => {
     amassa(forca = 1, lado = 0) { if (!pronto()) return; toca(B.papel[Math.random() * 3 | 0], 0, .7 * forca, {lado, vel: .9 + Math.random() * .25}); toca(B.bumbo, 0, .6 * forca, {vel: 1.3}); nota(55, .1, .4); nota(51, .22, .4); },
     vira(lado) { if (!pronto() || ctx.currentTime - ultimaVirada < .32) return; ultimaVirada = ctx.currentTime; toca(B.dobra, 0, .7, {lado: lado * .5, vel: .9 + Math.random() * .3}); },
     decola() { if (pronto()) { toca(B.sopro, 0, .55, {vel: .55}); toca(B.dobra, .05, .6); } },
+    pousa() { toca(B.bumbo, 0, .6, {vel: 1.5}); toca(B.dobra, .02, .8, {vel: .7}); toca(B.sopro, .05, .4, {vel: .7}); },
     // Lê o pedido em voz alta com a voz do próprio aparelho, se houver uma em português.
     fala(t) {
       try {
@@ -4043,6 +4047,8 @@ const Som = (() => {
     cala() { try { speechSynthesis.cancel(); } catch {} },
     clique() { if (pronto()) toca(B.tecla, 0, .7); },
     fim(n) { if (!pronto()) return; [60, 64, 67, 72].slice(0, n + 1).forEach((m, i) => { nota(m, i * .15, .6); nota(m + 12, i * .15 + .02, .35); }); [60, 64, 67, 72, 76].forEach((m, i) => nota(m, .15 * (n + 1) + .1 + i * .02, .4)); toca(B.bumbo, .15 * (n + 1) + .1, .7); },
+    chuva(forca) { if (agua) agua.g.gain.setTargetAtTime(forca * .2, ctx.currentTime, .15); },
+    raspa(lado) { toca(B.dobra, 0, .9, {lado, vel: .7}); toca(B.papel[1], 0, .25, {lado, vel: 1.3}); },
     voo(forca, ventilador = 0) {
       if (!ar) return; const t = ctx.currentTime;
       ar.g.gain.setTargetAtTime(forca * .13, t, .12); ar.f.frequency.setTargetAtTime(340 + forca * 800, t, .12);
@@ -4378,7 +4384,7 @@ const Mundo = (() => {
   }
   const matPapel = new T.MeshPhongMaterial({map: folha, vertexColors: true, flatShading: true, side: T.DoubleSide, shininess: 4, specular: 0x111111, emissive: 0x2a2c36});
   function aviao() {
-    const {g, base} = aviaoGeo(), nave = new T.Group(), papel = new T.Mesh(g, matPapel); papel.frustumCulled = false; nave.add(papel);
+    const {g, base} = aviaoGeo(), nave = new T.Group(), papel = new T.Mesh(g, matPapel.clone()); papel.frustumCulled = false; nave.add(papel);
     const rosto = new T.Group(), olhos = [];
     for (const l of [-1, 1]) {
       const o = new T.Group(); o.position.set(l * .41, .5, -1.05); o.rotation.order = 'YXZ'; o.rotation.y = -l * .1;
@@ -4389,7 +4395,7 @@ const Mundo = (() => {
     const boca = new Pecas(1).por(new T.TorusGeometry(.23, .05, 8, 22, Math.PI), COR.tinta, 0, 0, 0, 0, 0, Math.PI).malha(); boca.position.set(0, .3, -1.72); boca.rotation.x = .55; rosto.add(boca);
     nave.add(rosto); cena.add(nave);
     const pos = g.attributes.position, chao = (x, y, z) => Math.sin(x * 5.3 + z * 3.1) * Math.sin(z * 4.7 - x * 2.2) + .6 * Math.sin(x * 9.1 - z * 6.3);
-    return {nave, rosto, olhos, boca,
+    return {nave, rosto, olhos, boca, papel: papel.material,
       // flexao: quanto as asas sobem. torcao: uma sobe mais que a outra. amassa: 0 liso, 1 bem amassado.
       dobra(flexao, torcao, amassa) {
         const a = pos.array;
@@ -4666,13 +4672,18 @@ const Cenario = Mundo && (() => {
   ];
   const cor = (a, b, k, alvo) => alvo.setHex(a).lerp(aux.setHex(b), k), aux = new T.Color(), claro = new T.Color(), azul = new T.Color(0x8fa2ee), luzes = [[luzSol, luzSol.color.clone()], [luzFrente, luzFrente.color.clone()], [abobada, abobada.color.clone()]];
   const tingidos = [basico, matSombra, beira.material, pisos[1].material, pisos[2].material, pisos[3].material].map(m => [m, m.color.clone()]);
-  let hora = -1, altura = 34;
-  function pinta(h) {
-    h = Math.max(0, Math.min(2, h)); if (Math.abs(h - hora) < .002) return; hora = h;
+  // Arco-íris de papel, que aparece quando a chuva passa.
+  const arcoiris = new T.Mesh(new T.PlaneGeometry(236, 118), new T.MeshBasicMaterial({transparent: true, depthWrite: false, fog: false, map: tela(1024, 512, (c, w, h) => { c.lineWidth = 21; ['#e8443a', '#f58a2e', '#ffd23f', '#3fb06e', '#3f7fe0', '#7a5ae0'].forEach((k, i) => { c.save(); c.shadowColor = '#2030604d'; c.shadowBlur = 5; c.strokeStyle = k; c.beginPath(); c.arc(w / 2, h, 480 - i * 20, Math.PI, 0); c.stroke(); c.restore(); }); })})); arcoiris.renderOrder = 1; arcoiris.visible = false; cena.add(arcoiris);
+  const CINZA_CEU = {topo: new T.Color(0x54627f), meio: new T.Color(0x7685a0), base: new T.Color(0x9eabc0)};
+  let hora = -1, altura = 34, cinza = 0, faixa = 0;
+  // h: hora do dia. chuva: 0 a 1, quanto o céu fecha. arco: 0 a 1, o arco-íris.
+  function pinta(h, chuva = 0, arco = 0) {
+    if (Math.abs(arco - faixa) > .004) { faixa = arco; arcoiris.visible = arco > .01; arcoiris.material.opacity = arco * .9; }
+    h = Math.max(0, Math.min(2, h)); if (Math.abs(h - hora) < .002 && Math.abs(chuva - cinza) < .004) return; hora = h; cinza = chuva;
     const i = Math.min(1, h | 0), k = h - i, a = HORAS[i], b = HORAS[i + 1], m = (p, q) => p + (q - p) * k;
-    cor(a.topo, b.topo, k, dia.topo.value); cor(a.meio, b.meio, k, dia.meio.value); const n = cor(a.base, b.base, k, dia.base.value);
+    cor(a.topo, b.topo, k, dia.topo.value); cor(a.meio, b.meio, k, dia.meio.value); const n = cor(a.base, b.base, k, dia.base.value); for (const q in CINZA_CEU) dia[q].value.lerp(CINZA_CEU[q], chuva * .85);
     cena.fog.color.copy(n); cena.background.copy(n); longe.material.color.setRGB(n.r / azul.r, n.g / azul.g, n.b / azul.b);
-    claro.setRGB(...a.luz.map((v, j) => m(v, b.luz[j]))); for (const [o, c] of tingidos) o.color.copy(c).multiply(claro); for (const [o, c] of luzes) o.color.copy(c).multiply(claro);
+    claro.setRGB(...a.luz.map((v, j) => m(v, b.luz[j]) * (1 - chuva * [.24, .19, .1][j]))); sol.material.opacity = 1 - chuva; for (const [o, c] of tingidos) o.color.copy(c).multiply(claro); for (const [o, c] of luzes) o.color.copy(c).multiply(claro);
     pisos[0].material.color.setRGB(...a.agua.map((v, j) => m(v, b.agua[j]))); cor(a.disco, b.disco, k, sol.material.color); altura = m(a.sol, b.sol);
     brilho.material.opacity = Math.max(0, h - .8) / 1.2; brilho.visible = h > .82;
   }
@@ -4680,21 +4691,98 @@ const Cenario = Mundo && (() => {
   // Um carrinho de tampinhas guia o avião pela pista: é o mesmo mundo do Bincarro.
   const carro = (() => { const p = new Pecas().por(TAMPA, COR.verm, 0, 1.2, -.8, 0, 0, 0, 1.15).por(TAMPA, COR.verm, 0, 1.2, .8, 0, 0, 0, 1.15).por(TAMPA, COR.amar, 0, 2.2, .7, .9, 0, 0, .9); for (const x of [-1.3, 1.3]) for (const z of [-1, 1]) p.por(TAMPA, COR.azul, x, .75, z, 0, 0, G, .72); for (const x of [-.5, .5]) p.por(cil(.42, .42, .2), COR.branco, x, 1.9, -1.6, -1.2); return new T.Mesh(assa(T.mergeGeometries(p.g)), basico); })();
   cena.add(carro);
+  // Marcas na pista: a largada e o alvo do pouso.
+  const [largada, pouso] = [
+    c => { c.fillStyle = '#fff'; for (let i = 0; i < 8; i++) if (i !== 3 && i !== 4) c.fillRect(22 + i * 60, 250, 36, 240); for (let i = 0; i < 16; i++) for (let j = 0; j < 3; j++) { c.fillStyle = (i + j) % 2 ? '#fff' : '#14161b'; c.fillRect(i * 32, 30 + j * 32, 32, 32); } c.fillStyle = '#ffd23f'; c.beginPath(); c.moveTo(256, 170); c.lineTo(330, 300); c.lineTo(256, 262); c.lineTo(182, 300); c.fill(); },
+    c => { [['#fff', 240], ['#df2a22', 196], ['#fff', 146], ['#df2a22', 96], ['#ffd23f', 46]].forEach(([k, r]) => { c.fillStyle = k; c.beginPath(); c.arc(256, 256, r, 0, 7); c.fill(); }); }
+  ].map(f => { const m = new T.Mesh(new T.PlaneGeometry(15, 15), new T.MeshBasicMaterial({transparent: true, depthWrite: false, map: tela(512, 512, (c, w, h) => { f(c); c.globalCompositeOperation = 'source-atop'; graos(c, w, h, 5000, .16); })})); m.rotation.x = -G; m.position.y = .1; m.visible = false; tingidos.push([m.material, m.material.color.clone()]); cena.add(m); return m; });
+  function marca(a, b) { largada.position.z = a; pouso.position.z = b; largada.visible = pouso.visible = true; }
+  let junto = 0, juntoX = 0; // 1: o carrinho está embaixo do avião
   const geoAmigo = aviaoGeo().g, amigos = [[-20, 19, -70], [27, 23, -95], [-34, 27, -125]].map(([x, y, z], i) => { const m = new T.Mesh(geoAmigo, matPapel); m.userData = {x, y, z, f: i * 2}; cena.add(m); return m; });
 
   // Só o que fica para trás volta para a frente. `tras` cresce quando a câmera olha para trás.
   function acompanha(z, t, tras = 24) {
     for (const m of pisos) { const d = m.userData; m.position.z = z; d.tex.offset.y = (-m.position.z / d.nota) % 1; }
     beira.position.z = pisos[0].position.z; mare.value = t * .006 % 1;
-    const {x, y, z: cz} = camera.position; ceu.position.set(x, y, cz); longe.position.set(x, y + 20.5, cz);
+    const {x, y, z: cz} = camera.position; ceu.position.set(x, y, cz); arcoiris.position.set(x - 38, y + 47, cz - 270); longe.position.set(x, y + 20.5, cz);
     const e = altura * G / 90; const f = tras > 24 ? 1 : -1; sol.position.set(x + (f > 0 ? -70 : 92), y + Math.tan(e) * 262, cz + f * 262); sol.rotation.y = f > 0 ? Math.PI : 0; brilho.position.z = Math.ceil(z / 10) * 10 + 10;
     trechos.forEach((g, i) => { const n = Math.ceil((-TRECHO * i - z - tras) / (TRECHO * 4)); g.position.z = -TRECHO * i - n * TRECHO * 4; g.visible = g.position.z > z - 300; });
     const zc = z - 46 + Math.sin(t * .23) * 14; let pulo = 0; for (const r of rampas) pulo = Math.max(pulo, 1 - ((zc - r) / 11) ** 2);
-    carro.position.set(Math.sin(t * .5) * 2.8, .1 + pulo * 3.4, zc); carro.rotation.y = -Math.cos(t * .5) * .16;
+    const m = (a, b) => a + (b - a) * junto; carro.position.set(m(Math.sin(t * .5) * 2.8, juntoX), .1 + pulo * 3.4 * (1 - junto), m(zc, z)); carro.rotation.y = -Math.cos(t * .5) * .16 * (1 - junto);
     for (const m of amigos) { const d = m.userData; m.position.set(d.x + Math.sin(t * .3 + d.f) * 7, d.y + Math.sin(t * .7 + d.f) * 2, z + d.z); m.rotation.set(0, Math.cos(t * .3 + d.f) * -.4, Math.cos(t * .3 + d.f) * -.4); }
   }
   pinta(0); acompanha(0, 0, 170);
-  return {acompanha, malha, pinta, pulaEm(l) { rampas = l; }};
+  return {marca, carona(k, x) { junto = k; juntoX = x; }, acompanha, malha, assa, basico, pinta, pulaEm(l) { rampas = l; }};
+})();
+
+</script>
+<script>
+// Os trechos especiais do voo: tubos para atravessar e nuvens de chuva para desviar. Só o desenho; as regras ficam em jogo.js.
+const Desafios = Mundo && (() => {
+  const {T, COR, Pecas, caixa, bola, MAT, cena} = Mundo, {assa, basico} = Cenario, DOIS = Math.PI * 2;
+
+  // ---- tubos ----
+  // O tubo é feito com 110 de comprimento e esticado depois. `centro` diz por onde passa o meio dele.
+  const RAIO = 4.7, NOMINAL = 110, VOLTAS = 32, FATIAS = 44;
+  const meio = u => { u = Math.max(0, Math.min(1, u)); const e = Math.sin(Math.PI * u) ** 2; return [3.6 * e * Math.sin(Math.PI * 3 * u), 9 + 1.7 * e * Math.sin(DOIS * u) ** 2]; };
+  const centro = (t, z) => { const [x, y] = meio((t.z - z) / t.L); return [x * t.lado, y]; };
+  function casca({fora, dentro, furo, material}) {
+    const P = [], N = [], C = [], Q = [], cor = new T.Color();
+    const ponto = (i, j, r) => { const u = i / FATIAS, a = j / VOLTAS * DOIS, [x, y] = meio(u), k = i < 0 ? 1 + .6 * (i / 4) ** 2 : i > FATIAS ? 1 + .25 * ((i - FATIAS) / 2) ** 2 : 1; return [x + Math.cos(a) * r * k, y + Math.sin(a) * r * k, -u * NOMINAL]; };
+    const face = (q, n, c) => { cor.set(c); for (const k of [0, 1, 2, 0, 2, 3]) { P.push(...q[k].p); N.push(...n); C.push(cor.r, cor.g, cor.b); Q.push(q[k].j / VOLTAS * 9, q[k].i / FATIAS * 30, material); } };
+    const cheio = (i, j) => i < 0 || i >= FATIAS || !furo(i, (j + VOLTAS) % VOLTAS), G = RAIO + .28;
+    for (let i = -4; i < FATIAS + 2; i++) for (let j = 0; j < VOLTAS; j++) {
+      if (!cheio(i, j)) continue;
+      const a = (j + .5) / VOLTAS * DOIS, c = Math.cos(a), s = Math.sin(a), v = (I, J, r) => ({p: ponto(I, J, r), i: I, j: J}), canto = r => [v(i, j, r), v(i + 1, j, r), v(i + 1, j + 1, r), v(i, j + 1, r)];
+      face(canto(RAIO), [-c, -s, 0], dentro(i, j)); face(canto(G), [c, s, 0], fora);
+      const borda = (A, B, n) => face([v(...A, RAIO), v(...B, RAIO), v(...B, G), v(...A, G)], n, COR.branco); // a espessura, nas janelas e nas bocas
+      if (i === -4 || !cheio(i - 1, j)) borda([i, j], [i, j + 1], [0, 0, 1]); if (i === FATIAS + 1 || !cheio(i + 1, j)) borda([i + 1, j], [i + 1, j + 1], [0, 0, -1]);
+      if (!cheio(i, j - 1)) borda([i, j], [i + 1, j], [s, -c, 0]); if (!cheio(i, j + 1)) borda([i, j + 1], [i + 1, j + 1], [-s, c, 0]);
+    }
+    const pes = new Pecas(); // pernas até o chão
+    for (const i of [2, 14, 26, 38]) for (const l of [-1, 1]) { const [x, y] = meio((i + .5) / FATIAS); pes.por(caixa(.6, y - 1.2, .6), COR.branco, x + l * 4.75, (y - 1.2) / 2, -(i + .5) / FATIAS * NOMINAL); }
+    const g = new T.BufferGeometry(); for (const [n, l] of [['position', P], ['normal', N], ['color', C], ['grao', Q]]) g.setAttribute(n, new T.BufferAttribute(new Float32Array(l), 3));
+    g.setIndex(Array.from({length: P.length / 3}, (_, i) => i)); return assa(T.mergeGeometries([g, ...pes.g]));
+  }
+  // Cabo de rede: por dentro, os quatro pares de fios coloridos. Rolo de papelão: janelas em espiral.
+  const FIOS = [COR.laranja, COR.branco, COR.verde, COR.branco, COR.azul, COR.branco, 0x8a5a33, COR.branco];
+  const TIPOS = {
+    cabo: {dica: 'Entre no cabo de rede!', luz: 0xffe14a, casca: () => casca({fora: COR.azul, dentro: (i, j) => FIOS[j >> 2 & 7], furo: (i, j) => i % 4 && (j > 0 && j < 6 || j > 9 && j < 15), material: MAT.PLASTICO})},
+    rolo: {dica: 'Entre no rolo de papelão!', luz: 0xff8a3c, casca: () => casca({fora: 0xc98f52, dentro: () => 0xe2b983, furo: (i, j) => i % 11 && (j + i) % 16 < 5, material: MAT.PAPELAO})}
+  };
+  const APAGADA = new T.Color(0x9aa7c0), cor = new T.Color(), o3 = new T.Object3D(), prontos = {};
+  // Cada tubo é feito uma vez e reaproveitado em todos os voos.
+  for (const nome in TIPOS) {
+    const g = new T.Group(), corpo = new T.Mesh(TIPOS[nome].casca(), basico), aneis = new T.InstancedMesh(new T.TorusGeometry(RAIO - .1, .13, 6, 36), new T.MeshBasicMaterial(), FATIAS / 4);
+    corpo.renderOrder = -1; // vem primeiro: o que ele esconde não gasta desenho
+    for (let i = 0; i < FATIAS / 4; i++) { const u = (i * 4 + .5) / FATIAS, [x, y] = meio(u); o3.position.set(x, y, -u * NOMINAL); o3.updateMatrix(); aneis.setMatrixAt(i, o3.matrix); aneis.setColorAt(i, APAGADA); }
+    aneis.frustumCulled = corpo.frustumCulled = false; g.add(corpo, aneis); g.visible = false; cena.add(g); prontos[nome] = {g, aneis};
+  }
+  function tubo(nome, z, L, lado) { const {g, aneis} = prontos[nome], t = {nome, z, L, lado, g, aneis, luz: TIPOS[nome].luz, dica: TIPOS[nome].dica}; g.position.set(0, 0, z); g.scale.set(lado, 1, L / NOMINAL); acende(t, 1e9); return t; }
+  // Os anéis acendem quando o avião passa.
+  function acende(t, z) { for (let i = 0; i < FATIAS / 4; i++) { const d = t.z - (i * 4 + .5) / FATIAS * t.L - z, k = d > -4 ? Math.max(.25, 1 - Math.max(0, d) / 40) : 0; t.aneis.setColorAt(i, cor.setHex(t.luz).lerp(APAGADA, 1 - k)); } t.aneis.instanceColor.needsUpdate = true; }
+
+  // ---- chuva: tiras de papel caindo de uma nuvem com cara de brava ----
+  const ALTO = 17, tempo = {value: 0};
+  const gotas = (() => {
+    const l = [], N = 72; for (let i = 0; i < N; i++) { const a = i * 2.4, r = Math.sqrt((i + .5) / N), g = caixa(.038, 1.25, .03).translate(Math.cos(a) * r, 0, Math.sin(a) * r), n = g.attributes.position.count, c = new Float32Array(n * 3), f = new Float32Array(n); cor.set([0x1f6df0, 0xffffff, 0x7db4ff][i % 3]); for (let k = 0; k < n; k++) cor.toArray(c, k * 3); f.fill(Math.random()); for (const q of ['uv', 'normal']) g.deleteAttribute(q); g.setAttribute('color', new T.BufferAttribute(c, 3)); g.setAttribute('fase', new T.BufferAttribute(f, 1)); l.push(g); }
+    return T.mergeGeometries(l);
+  })();
+  const matGota = new T.MeshBasicMaterial({vertexColors: true});
+  matGota.onBeforeCompile = s => { s.uniforms.tempo = tempo; s.vertexShader = 'attribute float fase; uniform float tempo;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n transformed.y += fract(fase - tempo) * ${ALTO}.;`); };
+  const nuvem = (() => {
+    const p = new Pecas(.25), c = 0x8390a8; for (const [x, y, z, r] of [[0, 0, 0, 1], [.75, -.1, .1, .72], [-.75, -.12, 0, .7], [.35, .4, -.1, .62], [-.35, .34, .1, .6]]) p.usa(MAT.ALGODAO).por(bola(r, 12), c, x, y, z, 0, 0, 0, [1, .8, .75]);
+    p.usa(); for (const l of [-1, 1]) p.por(bola(.17, 10), COR.branco, l * .3, 0, .72, 0, 0, 0, [1, 1, .4]).por(bola(.09, 8), COR.tinta, l * .28, -.03, .79, 0, 0, 0, [1, 1, .4]).por(caixa(.34, .07, .06), COR.tinta, l * .3, .19, .78, 0, 0, l * .35);
+    return p.por(new T.TorusGeometry(.13, .035, 6, 14, Math.PI), COR.tinta, 0, -.36, .74).malha();
+  })();
+  const matPoca = new T.MeshBasicMaterial({color: 0x3f7fe0, transparent: true, opacity: .55, depthWrite: false}), matCortina = new T.MeshBasicMaterial({color: 0x6fa8ff, transparent: true, opacity: .2, depthWrite: false, side: T.DoubleSide});
+  const redonda = new T.CircleGeometry(1, 24), cortina = new T.CylinderGeometry(1, 1, ALTO, 24, 1, true);
+  function chuvisco(x, z, rx, rz) {
+    const g = new T.Group(), n = nuvem.clone(), q = new T.Mesh(gotas, matGota), p = new T.Mesh(redonda, matPoca), c = new T.Mesh(cortina, matCortina);
+    n.position.y = ALTO + .6; n.scale.set(rx * .72, rx * .62, rx * .62); q.scale.set(rx, 1, rz); q.frustumCulled = false; p.rotation.x = -Math.PI / 2; p.scale.set(rx, rz, 1); p.position.y = .14; c.scale.set(rx, 1, rz); c.position.y = ALTO / 2;
+    g.add(n, q, c, p); g.position.set(x, 0, z); g.userData = {cortina: c, nuvem: n}; cena.add(g); return g;
+  }
+  return {tubo, centro, acende, chuvisco, RAIO, chove(t) { tempo.value = t * 1.5 % 1; }};
 })();
 
 </script>
@@ -4706,56 +4794,78 @@ if (Mundo) (() => {
   const lim = (v, a, b) => Math.max(a, Math.min(b, v)), perto = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 
   // ---- ajustes fáceis de mexer ----
-  const RITMOS = { // tempo: segundos entre passagens. raio: tamanho do buraco do arco.
-    // pedras: antes de quais passagens há obstáculo (número repetido: dois). mexe: quanto eles andam.
-    // balanca: a partir de qual passagem os arcos se mexem, e quanto.
-    calmo:  {tempo: 4.8, vel: 13, raio: 3.4, pedras: [3, 8], mexe: 0, balanca: [6, .8]},
-    normal: {tempo: 3.7, vel: 17, raio: 3, pedras: [3, 5, 8, 11], mexe: 1.5, balanca: [4, 1.3]},
-    rapido: {tempo: 2.8, vel: 23, raio: 2.7, pedras: [1, 3, 5, 8, 8, 11, 11], mexe: 2.4, balanca: [2, 1.8]}
+  const DURA = 90; // segundos de cada rodada. Os arcos se espalham sozinhos para caber neste tempo.
+  // plano: uma letra para cada par de arcos, dizendo o que vem antes dele.
+  //   .  nada      s  ventoinha      v  ventilador      o  obstáculo      O  dois obstáculos      T  tubo      C  chuva
+  const RITMOS = {
+    // vel: velocidade. raio: buraco do arco. mexe: quanto os obstáculos andam. balanca: de qual arco em diante eles se mexem, e quanto.
+    // leva: quanto o tubo leva o avião pelas curvas (1 = sozinho). linhas: segundos entre as nuvens. molha: quanto cada nuvem molha.
+    calmo:  {vel: 13, raio: 3.4, plano: '..soTvsCovTs', mexe: 0, balanca: [6, .8], leva: .8, linhas: 2.6, molha: .36},
+    normal: {vel: 17, raio: 3, plano: '..soTvosCosTov', mexe: 1.5, balanca: [4, 1.3], leva: .45, linhas: 2.1, molha: .42},
+    rapido: {vel: 23, raio: 2.7, plano: '.osovTOsovCOoTvOsov', mexe: 2.4, balanca: [2, 1.8], leva: .32, linhas: 1.75, molha: .5}
   };
-  const TOTAL = 12, LADO = 5.2, X = 9, YMIN = 2.4, YMAX = 14, VLADO = 11.5, VENTO = 4.2, VENTOS = {4: 1, 7: -1, 10: 1}; // passagem: lado para onde sopra
-  const SOBE = [2, 6, 9], LEVANTA = 9; // ventoinhas na pista: antes de quais passagens, e a força
+  const TUBO = 7, CHUVA = 13; // segundos de cada trecho especial
+  // Decolagem: espera, corre na pista. Pouso: desce, freia, para. Tudo em segundos. CARONA: altura do avião em cima do carrinho.
+  const ESPERA = 1, CORRIDA = 2.4, DESCE = 3.4, FREIA = 2.4, PARADO = .5, CARONA = 3.2, PERDE = ESPERA + (CORRIDA + FREIA) / 2 + PARADO;
+  const LADO = 5.2, X = 9, YMIN = 2.4, YMAX = 14, VLADO = 11.5, VENTO = 4.2, LEVANTA = 9;
 
   // Roteiro do voo: cada passagem pede um hardware (alvo) e mostra dois arcos, um certo e um errado.
   const mistura = l => { l = [...l]; for (let i = l.length - 1; i > 0; i--) { const k = Math.random() * (i + 1) | 0; [l[i], l[k]] = [l[k], l[i]]; } return l; };
-  function roteiro() {
-    const lados = mistura(Array.from({length: TOTAL}, (_, i) => i % 2 ? 1 : -1)), tipos = mistura(Mundo.TIPOS);
-    return mistura(Hardware.lista).slice(0, TOTAL).map((alvo, i) => {
+  function roteiro(n) {
+    const lados = mistura(Array.from({length: n}, (_, i) => i % 2 ? 1 : -1)), tipos = mistura(Mundo.TIPOS), alvos = [];
+    while (alvos.length < n) { const l = mistura(Hardware.lista); if (l[0] === alvos.at(-1)) l.reverse(); alvos.push(...l); } // todos aparecem uma vez antes de algum repetir
+    return alvos.slice(0, n).map((alvo, i) => {
       const outro = mistura(Hardware.lista.filter(h => Hardware.combina(alvo, h)))[0], y = 6 + Math.random() * 4.4, dy = (Math.random() - .5) * 2.4;
-      return {alvo, vento: VENTOS[i] || 0, arcos: [{hw: alvo, x: LADO * lados[i], y: y + dy / 2, tipo: tipos[i % 5]}, {hw: outro, x: -LADO * lados[i], y: y - dy / 2, tipo: tipos[(i + 2) % 5]}]};
+      return {alvo, arcos: [{hw: alvo, x: LADO * lados[i], y: y + dy / 2, tipo: tipos[i % 5]}, {hw: outro, x: -LADO * lados[i], y: y - dy / 2, tipo: tipos[(i + 2) % 5]}]};
     });
   }
   const VOLTA = 88000; // depois de muitas partidas, volta ao começo do mundo. Neste passo todos os desenhos do chão se repetem.
   const H = Hardware.dados, no = h => (H[h].a === 'a' ? 'na ' : 'no ');
 
   const av = Mundo.aviao();
-  const S = {modo: 'inicio', ritmo: 'calmo', t: 0, x: 0, y: 8, z: 0, vx: 0, vy: 0, amassa: 0, tonto: 0, feliz: 0, pisca: 2, serie: 0, certos: 0, feitos: 0, portas: [], ventos: [], sobem: [], pedras: [], sopro: 0, eleva: 0, rola: 0, incl: 0, inclV: 0, nariz: 0, narizV: 0, sobe: false, pose: 1, fimT: 0, ex: 0, ey: 0, energia: 0, giro: 0, giroLado: 1, treme: 0, hora: 0, festa: 0, proxima: 0};
-  let vel = 13; // no início o avião só passeia
+  const S = {modo: 'inicio', ritmo: 'calmo', t: 0, x: 0, y: 8, z: 0, vx: 0, vy: 0, amassa: 0, tonto: 0, feliz: 0, pisca: 2, serie: 0, certos: 0, feitos: 0, portas: [], ventos: [], sobem: [], pedras: [], tubos: [], chuvas: [], fase: 'ar', saiT: 9, voado: 0, ajuste: 1, embalo: 0, noTubo: 0, molhado: 0, queda: 0, imune: 0, chuva: 0, arcoiris: 0, sopro: 0, eleva: 0, rola: 0, incl: 0, inclV: 0, nariz: 0, narizV: 0, sobe: false, pose: 1, fimT: 0, ex: 0, ey: 0, energia: 0, giro: 0, giroLado: 1, treme: 0, hora: 0, festa: 0, proxima: 0};
+  let vel = 13, carona = 0; // no início o avião só passeia
   try { const g = localStorage.getItem('papelino.ritmo'); if (RITMOS[g]) S.ritmo = g; } catch {}
 
   const PEDRAS = { // tam: tamanho do desenho. raio: tamanho para bater.
     balao: {nome: 'do balão', tam: .62, raio: 2.1, sombra: 2}, pipa: {nome: 'da pipa', tam: .85, raio: 1.9, sombra: 1.6}, lapisao: {nome: 'do lápis', tam: 2.1, raio: .7, sombra: 1.3, alto: 11.2}
   };
-  function limpa() { S.portas.forEach(p => p.arcos.forEach(a => Mundo.solta(a.g))); for (const l of [S.ventos, S.sobem, S.pedras]) l.forEach(v => Mundo.cena.remove(v.g)); S.portas = []; S.ventos = []; S.sobem = []; S.pedras = []; Cenario.pulaEm([]); }
+  function limpa() { S.portas.forEach(p => p.arcos.forEach(a => Mundo.solta(a.g))); for (const l of [S.ventos, S.sobem, S.pedras]) l.forEach(v => Mundo.cena.remove(v.g)); S.portas = []; S.ventos = []; S.sobem = []; S.pedras = []; S.tubos.forEach(t => t.g.visible = false); S.chuvas.forEach(c => c.nuvens.forEach(n => Mundo.cena.remove(n.g))); S.tubos = []; S.chuvas = []; Cenario.pulaEm([]); }
   function decola() {
-    Som.acorda(); Som.clique(); Som.decola(); limpa();
-    const r = RITMOS[S.ritmo], passo = r.tempo * r.vel;
-    Object.assign(S, {modo: 'voo', x: 0, y: 2.4, vx: 0, vy: 0, incl: 0, inclV: 0, nariz: 0, narizV: 0, sobe: true, amassa: 0, tonto: 0, serie: 0, certos: 0, feitos: 0, sopro: 0, eleva: 0, ex: 0, ey: 0, energia: 0, giro: 0, treme: 0, r});
+    Som.acorda(); Som.clique(); limpa();
+    const r = RITMOS[S.ritmo], plano = [...r.plano], n = plano.length, extra = q => (q === 'T' ? TUBO : q === 'C' ? CHUVA : 0) * r.vel;
+    const comeco = Math.max(55, r.vel * 3.6), fim = (DESCE + FREIA / 2) * r.vel + 6, passo = ((DURA - PERDE) * r.vel - comeco - fim - plano.reduce((a, q) => a + extra(q), 0)) / (n - 1);
+    Object.assign(S, {modo: 'voo', fase: 'sai', saiT: 0, x: 0, y: CARONA, vx: 0, vy: 0, incl: 0, inclV: 0, nariz: 0, narizV: 0, sobe: false, amassa: 0, tonto: 0, serie: 0, certos: 0, feitos: 0, sopro: 0, eleva: 0, ex: 0, ey: 0, energia: 0, giro: 0, treme: 0, voado: 0, ajuste: 1, embalo: 0, molhado: 0, queda: 0, imune: 0, chuva: 0, arcoiris: 0, r});
     if (S.z < -VOLTA) S.z += VOLTA;
-    S.erros = []; S.portas = roteiro().map((p, i) => {
-      const z = S.z - 55 - i * passo;
-      if (p.vento) { const g = Mundo.ventilador(); g.position.set(-p.vento * 15, 8, z + passo * .5); g.rotation.y = p.vento * Math.PI / 2; S.ventos.push({g, z: z + passo * .5, meio: passo * .3, lado: p.vento}); }
+    let z = S.z - comeco + passo;
+    S.erros = []; S.avisou = {}; S.portas = roteiro(n).map((p, i) => {
+      z -= passo + extra(plano[i]);
       return {z, alvo: p.alvo, arcos: p.arcos.map(a => { const g = Mundo.arco(a.tipo, r.raio, Hardware.peca(a.hw)); g.position.set(a.x, a.y, z); return {...a, x0: a.x, y0: a.y, g, gira: 0, tremor: 0}; }), anda: i >= r.balanca[0] && i % 2 === 0 ? r.balanca[1] : 0, deLado: i % 4 === 0};
     });
-    // Ventoinhas e obstáculos ficam logo depois do arco anterior: sobra tempo para procurar o próximo hardware.
-    const antesDe = (i, k) => S.portas[i].z + passo * (1 - k), tipos = mistura(['balao', 'pipa', 'lapisao']);
-    for (const i of SOBE) { const g = Mundo.ventoinha(), x = [-3, 0, 3][Math.random() * 3 | 0], z = antesDe(i, .45); g.position.set(x, .06, z); S.sobem.push({g, x, z}); }
-    r.pedras.forEach((i, n) => {
-      const tipo = tipos[n % 3], P = PEDRAS[tipo], segunda = r.pedras[n - 1] === i, g = Mundo.obstaculo(Cenario.malha(tipo), P.sombra), lado = segunda ? -S.pedras.at(-1).lado : Math.random() < .5 ? -1 : 1;
-      g.userData.malha.scale.setScalar(P.tam); S.pedras.push({g, tipo, lado, x: tipo === 'lapisao' ? lado * 5.4 : lado * (1.5 + Math.random() * 2.5), y: tipo === 'lapisao' ? 0 : 6.5 + Math.random() * 2.5, z: antesDe(i, segunda ? .62 : .45), fase: Math.random() * 6, bateu: 0});
+    // O que vem antes de cada par de arcos. Fica logo depois do arco anterior: sobra tempo para procurar o próximo hardware.
+    const tipos = mistura(['balao', 'pipa', 'lapisao']), tubos = mistura(['cabo', 'rolo']); let vento = Math.random() < .5 ? 1 : -1, np = 0;
+    plano.forEach((q, i) => {
+      const antes = k => S.portas[i].z + passo * (1 - k);
+      if (q === 's') { const g = Mundo.ventoinha(), x = [-3, 0, 3][Math.random() * 3 | 0]; g.position.set(x, .06, antes(.45)); S.sobem.push({g, x, z: antes(.45)}); }
+      if (q === 'v') { const g = Mundo.ventilador(); vento = -vento; g.position.set(-vento * 15, 8, antes(.5)); g.rotation.y = vento * Math.PI / 2; S.ventos.push({g, z: antes(.5), meio: passo * .3, lado: vento}); }
+      if (q === 'o' || q === 'O') for (let k = 0; k < (q === 'O' ? 2 : 1); k++) {
+        const tipo = tipos[np++ % 3], P = PEDRAS[tipo], g = Mundo.obstaculo(Cenario.malha(tipo), P.sombra), lado = k ? -S.pedras.at(-1).lado : Math.random() < .5 ? -1 : 1;
+        g.userData.malha.scale.setScalar(P.tam); S.pedras.push({g, tipo, lado, x: tipo === 'lapisao' ? lado * 5.4 : lado * (1.5 + Math.random() * 2.5), y: tipo === 'lapisao' ? 0 : 6.5 + Math.random() * 2.5, z: antes(k ? .62 : .45), fase: Math.random() * 6, bateu: 0});
+      }
+      const inicio = antes(.42) + extra(q);
+      if (q === 'T') S.tubos.push({...Desafios.tubo(tubos[S.tubos.length % 2], inicio, extra(q), Math.random() < .5 ? 1 : -1), raspas: 0, raspou: 0});
+      if (q === 'C') {
+        const c = {z: inicio, L: extra(q), nuvens: []}, pula = r.linhas * r.vel; let vao = Math.random() * 3 | 0, lado = Math.random() < .5 ? 1 : -1;
+        for (let d = 14; d < c.L - 12; d += pula) {
+          // Calmo: a chuva cobre meia pista, ora de um lado, ora do outro. Nos outros, sobra uma passagem de três.
+          if (S.ritmo === 'calmo') { c.nuvens.push([lado * 5, 4.7]); lado = -lado; } else { for (let k = 0; k < 3; k++) if (k !== vao) c.nuvens.push([(k - 1) * 6, 3]); vao = vao === 1 ? (Math.random() < .5 ? 0 : 2) : 1; }
+          for (const v of c.nuvens) if (Array.isArray(v)) { const [x, rx] = v, i = c.nuvens.indexOf(v); c.nuvens[i] = {x, rx, rz: 4.5, z: c.z - d, g: Desafios.chuvisco(x, c.z - d, rx, 4.5)}; }
+        }
+        S.chuvas.push(c);
+      }
     });
-    Cenario.pulaEm(S.sobem.map(v => v.z)); S.avisou = {};
-    S.iniZ = S.z; S.fimZ = S.portas.at(-1).z - 30;
+    Cenario.pulaEm(S.sobem.map(v => v.z));
+    vel = 0; S.iniZ = S.z; S.fimZ = S.portas.at(-1).z - fim; S.tocaZ = S.portas.at(-1).z - 6 - DESCE * r.vel; Cenario.marca(S.z - 4, S.tocaZ); aviso('Preparar...');
     corpo.classList.add('joga'); corpo.classList.remove('acabou'); $('fim').hidden = true; for (const id of ['pausa', 'manche']) $(id).hidden = true;
     $('trilha').innerHTML = S.portas.map(() => '<i></i>').join(''); placar(); pede();
     dica((Manche.placas().length ? 'Use o manche para voar.' : matchMedia('(pointer:coarse)').matches ? 'Arraste o dedo para voar.' : 'Use as setas para voar.'), 4);
@@ -4766,11 +4876,14 @@ if (Mundo) (() => {
     $('trilha').children[S.feitos]?.classList.add('vez');
   }
   function pede() { const h = S.portas[S.feitos]?.alvo; $('alvo').innerHTML = h ? `Passe ${no(h)}<b>${H[h].nome}</b>` : ''; if (h) Som.fala(`Passe ${no(h)}${H[h].nome}`); }
-  let ta, td;
+  let ta, td, cheio = -1;
+  function medidor(mostra) { const v = Math.round(lim(S.molhado, 0, 1) * 50); if (v !== cheio) { cheio = v; $('agua').querySelector('b').style.transform = `scaleX(${v / 50})`; $('agua').classList.toggle('muito', v > 30); } $('agua').classList.toggle('vem', !!mostra); }
   function aviso(t) { $('aviso').textContent = t; $('aviso').classList.add('vem'); clearTimeout(ta); ta = setTimeout(() => $('aviso').classList.remove('vem'), 1300); }
   function dica(t, s) { $('dica').textContent = t; $('dica').classList.add('vem'); clearTimeout(td); td = setTimeout(() => $('dica').classList.remove('vem'), s * 1000); }
 
   // Errar não acaba o voo: o papel amassa, o avião desce um pouco e volta ao normal.
+  // Papel molhado demais: o avião cai na pista, escorrega, seca e decola de novo.
+  function cai() { S.queda = .01; S.sobe = false; S.giro = 0; aviso('Molhou demais!'); Som.vira(1); }
   function amassa(forca) { S.amassa = Math.max(S.amassa, forca); S.tonto = .7 * forca; S.vy = -9 * forca; S.vx *= .4; S.energia = -.12 * forca; S.treme = forca; S.giro = 0; Som.amassa(forca, S.x / 14); }
   function passa(p) {
     const r = S.r.raio, i = S.feitos;
@@ -4787,21 +4900,21 @@ if (Mundo) (() => {
     S.feitos++; placar(); pede();
   }
   function acaba() {
-    S.modo = 'fim'; S.fimT = 0; corpo.classList.remove('joga'); corpo.classList.add('acabou'); $('aviso').classList.remove('vem'); armaPronto = false;
+    S.modo = 'fim'; S.fase = 'freia'; S.fimT = 0; corpo.classList.remove('joga'); corpo.classList.add('acabou'); $('aviso').classList.remove('vem'); armaPronto = false;
     const n = S.portas.length, c = S.certos, e = c >= n * .9 ? 3 : c >= n * .6 ? 2 : c >= n * .3 ? 1 : 0;
     $('estrelas').innerHTML = [1, 2, 3].map(k => `<svg viewBox="0 0 24 24" class="${k <= e ? 'sim' : ''}"><path d="M12 1.8l3.1 6.5 7.1.9-5.2 4.9 1.3 7.1L12 17.7l-6.3 3.5L7 14.1 1.8 9.2l7.1-.9z"/></svg>`).join('');
     $('ftit').textContent = ['Bom começo!', 'Bom voo!', 'Que voo!', 'Voo perfeito!'][c === n ? 3 : Math.min(e, 2)];
-    let melhor = 0; const ch = 'papelino.melhor.' + S.ritmo; try { melhor = +localStorage.getItem(ch) || 0; if (c > melhor) localStorage.setItem(ch, c); } catch {}
+    const rever = [...new Set(S.erros)]; let melhor = 0; const ch = 'papelino.melhor.' + S.ritmo; try { melhor = +localStorage.getItem(ch) || 0; if (c > melhor) localStorage.setItem(ch, c); } catch {}
     $('ftxt').textContent = `${c} de ${n} peças` + (c > melhor && melhor ? '. Novo recorde!' : melhor > c ? `. Recorde: ${melhor}` : '');
-    $('frev').textContent = S.erros.length ? 'Para rever: ' + S.erros.slice(0, 4).map(h => H[h].nome).join(', ') + (S.erros.length > 4 ? '...' : '') : '';
+    $('frev').textContent = rever.length ? 'Para rever: ' + rever.slice(0, 4).map(h => H[h].nome).join(', ') + (rever.length > 4 ? '...' : '') : '';
     S.festa = 2 + e * 2; S.proxima = .3; $('fim').hidden = false; $('bnovo').focus({preventScroll: true}); Som.fim(e); $('dica').classList.remove('vem');
   }
-  function inicio() { Som.cala(); limpa(); S.modo = 'inicio'; corpo.classList.remove('joga', 'acabou'); $('fim').hidden = $('pausa').hidden = true; $('dica').classList.remove('vem'); $('aviso').classList.remove('vem'); armaPronto = false; telaInicio(); $('bjoga').focus({preventScroll: true}); }
+  function inicio() { Som.cala(); limpa(); S.modo = 'inicio'; S.fase = 'ar'; corpo.classList.remove('joga', 'acabou'); $('fim').hidden = $('pausa').hidden = true; $('dica').classList.remove('vem'); $('aviso').classList.remove('vem'); armaPronto = false; telaInicio(); $('bjoga').focus({preventScroll: true}); }
   function telaInicio() {
     document.querySelectorAll('#ritmo button').forEach(b => b.setAttribute('aria-pressed', b.dataset.r === S.ritmo));
-    let m = 0; try { m = +localStorage.getItem('papelino.melhor.' + S.ritmo) || 0; } catch {} $('rec').textContent = m ? `Recorde: ${m} de ${TOTAL} peças` : '';
+    let m = 0; try { m = +localStorage.getItem('papelino.melhor.' + S.ritmo) || 0; } catch {} $('rec').textContent = m ? `Recorde: ${m} de ${RITMOS[S.ritmo].plano.length} peças` : '';
   }
-  function pausa(t = '') { if (S.modo !== 'voo') return; S.modo = 'pausa'; Som.cala(); $('ptxt').textContent = t; $('pausa').hidden = false; armaPronto = false; $('bvolta').focus(); Som.voo(0); }
+  function pausa(t = '') { if (S.modo !== 'voo') return; S.modo = 'pausa'; Som.cala(); $('ptxt').textContent = t; $('pausa').hidden = false; armaPronto = false; $('bvolta').focus(); Som.voo(0); Som.chuva(0); }
   function volta() { if (S.modo !== 'pausa') return; $('pausa').hidden = true; S.modo = 'voo'; pede(); document.activeElement?.blur?.(); Som.acorda(); }
 
   // ---- um passo do mundo ----
@@ -4809,10 +4922,20 @@ if (Mundo) (() => {
     S.t += dt; S.fimT += dt; const voo = S.modo === 'voo';
     // Energia: descer dá embalo, subir e fazer curva gastam. O embalo dura um pouco, como em um planador.
     S.energia = voo ? lim(S.energia + (-S.vy * .1 - Math.abs(S.incl) * .1 - S.energia * 1.1) * dt, -.22, .4) : 0;
-    vel = perto(vel, voo ? S.r.vel * (1 + S.energia) : 13, voo ? 6 : 2.5, dt);
+    // A rodada dura sempre o mesmo: quem se atrasa ganha um pouco de velocidade, e quem se adianta perde.
+    if (voo) { S.voado += dt; const falta = DURA - S.voado - FREIA / 2 - PARADO; if (falta > 3 && S.saiT > ESPERA + CORRIDA) { S.embalo += (S.energia - S.embalo) * dt / 12; S.ajuste = perto(S.ajuste, lim((S.z - S.fimZ) / falta / S.r.vel / (1 + S.embalo), .7, 1.2), 1, dt); } }
+    const pousado = S.queda > 0 && S.y < 1.3;
+    vel = perto(vel, voo ? S.r.vel * S.ajuste * (pousado ? .45 : 1 + S.energia) : S.modo === 'fim' ? 0 : 13, voo ? 6 : 2.5, dt);
+    // decolagem: o carrinho corre com o avião em cima até ele subir
+    if (voo) {
+      const antes = S.saiT; S.saiT += dt; const k = lim((S.saiT - ESPERA) / CORRIDA, 0, 1); if (k < 1) vel = S.r.vel * k * k * (3 - 2 * k);
+      if (antes < ESPERA && S.saiT >= ESPERA) { aviso('Já!'); Som.vira(1); }
+      if (S.fase === 'sai' && k > .72) { S.fase = 'ar'; S.sobe = true; S.vy = 5; aviso('Decolou!'); Som.decola(); }
+      if (S.fase === 'freia') { S.parou += dt; const f = lim(S.parou / FREIA, 0, 1); vel = S.velToca * (1 - f * f * (3 - 2 * f)); if (S.parou > FREIA + PARADO) acaba(); }
+    }
     S.z -= vel * dt;
     let e = {x: 0, y: 0};
-    if (voo) { e = Manche.ler(); if (S.tonto > 0) { S.tonto -= dt; e = {x: e.x * .25, y: e.y * .25}; } if (S.sobe) { if (S.y > 6.5 || e.y < 0) S.sobe = false; else e = {x: e.x, y: Math.max(e.y, .9)}; } }
+    if (voo) { e = Manche.ler(); if (S.tonto > 0) { S.tonto -= dt; e = {x: e.x * .25, y: e.y * .25}; } if (S.queda) e = {x: 0, y: -.6}; if (S.sobe) { if (S.y > 6.5 || e.y < 0) S.sobe = false; else e = {x: e.x, y: Math.max(e.y, .9)}; } }
     else { e.x = lim((Math.sin(S.t * .45) - S.x) * .3, -1, 1); e.y = lim(((S.modo === 'fim' ? 4 : 8) + Math.sin(S.t * .8) * .6 - S.y) * .4, -1, 1); }
     // Toque curto corrige pouco; segurar vai até o fim. O manche de fliperama só diz sim ou não, e assim dá para mirar.
     const cresce = (a, b) => b && a * b >= 0 && Math.abs(b) > Math.abs(a) ? Math.sign(b) * Math.min(Math.abs(b), Math.max(Math.abs(a), Math.abs(b) * .55) + dt * 2) : b;
@@ -4851,21 +4974,63 @@ if (Mundo) (() => {
       const dx = S.x - x, dy = S.y - y, toca = P.alto ? Math.abs(dx) < P.raio + 1.2 && S.y < P.alto : (dx / (P.raio + 1.2)) ** 2 + (dy / (P.raio + .5)) ** 2 < 1;
       if (toca) { const l = Math.sign(dx) || 1; o.bateu = .01; o.foge = -l; amassa(.7); S.vx = l * 7; aviso('Bateu!'); }
     }
+    // chuva: embaixo da nuvem o papel molha e pesa; fora dela, seca devagar
+    let zona = 0, molhando = 0, pertoAgua = 0;
+    for (const c of S.chuvas) {
+      if (voo && S.z < c.z + 26 && S.z > c.z - c.L + 4) { zona = 1; if (!S.avisou.chuva) { S.avisou.chuva = 1; dica('Desvie da chuva!', 3.4); } }
+      if (voo && !c.passou && S.z < c.z - c.L + 4) { c.passou = 1; S.arcoiris = 1.6; pede(); if (!c.molhou) aviso('Sequinho!'); }
+      for (const n of c.nuvens) {
+        const d = S.z - n.z; n.g.visible = d > -14 && d < 190; if (!n.g.visible) continue;
+        n.g.userData.cortina.visible = d > 9; n.g.userData.nuvem.position.y = 17.6 + Math.sin(S.t * 1.6 + n.z) * .3;
+        pertoAgua = Math.max(pertoAgua, 1 - Math.hypot(d, S.x - n.x) / 26);
+        if (voo && !S.queda && S.t > S.imune && ((S.x - n.x) / n.rx) ** 2 + (d / n.rz) ** 2 < 1) { molhando = 1; c.molhou = 1; S.molhado += S.r.molha * vel * dt / (n.rz * 1.7); }
+      }
+    }
+    if (!molhando) S.molhado = Math.max(0, S.molhado - dt * (zona ? .035 : .3));
+    if (S.molhado >= 1 && !S.queda && S.fase === 'ar') cai();
+    if (S.queda) { S.molhado = Math.max(0, S.molhado - dt * .3); if (S.y < 1.3) { if (S.queda < .02) { amassa(.9); S.tonto = 0; } S.queda += dt; if (S.queda > 1.2) { S.queda = 0; S.sobe = true; S.molhado = 0; S.imune = S.t + 2; aviso('Secou! Lá vai!'); Som.decola(); } } }
+    S.chuva = perto(S.chuva, zona, 1.6, dt); S.arcoiris = Math.max(0, S.arcoiris - dt * .11); if (S.chuvas.length) Desafios.chove(S.t);
+    Som.chuva(voo ? S.chuva * .3 + Math.max(0, pertoAgua) * .7 : 0); medidor(zona || S.queda || S.molhado > .06);
     const ax = S.vx;
     // Primeiro o avião inclina, com um pequeno balanço de mola. Depois a inclinação puxa a curva.
     S.inclV += ((e.x - S.incl) * 100 - S.inclV * 15) * dt; S.incl += S.inclV * dt;
     S.narizV += ((e.y - S.nariz) * 90 - S.narizV * 15) * dt; S.nariz += S.narizV * dt;
     const freio = (v, q) => q ? (v * q < 0 ? 7.5 : 4.6) : 3.8; // virar para o outro lado responde mais rápido
-    S.vx = perto(S.vx, S.incl * VLADO + S.sopro * VENTO, freio(S.vx, e.x), dt); S.vy = perto(S.vy, S.nariz * VLADO * .85 * (1 + S.energia * .7) - Math.abs(S.incl) * .7 + (voo ? Math.sin(S.t * 1.9) * Math.sin(S.t * .7) * .6 : 0) + S.eleva * LEVANTA, freio(S.vy, e.y), dt);
+    S.vx = perto(S.vx, S.incl * VLADO * (1 - S.molhado * .25) + S.sopro * VENTO, freio(S.vx, e.x), dt); S.vy = perto(S.vy, S.nariz * VLADO * .85 * (1 + S.energia * .7) - Math.abs(S.incl) * .7 + (voo ? Math.sin(S.t * 1.9) * Math.sin(S.t * .7) * .6 : 0) + S.eleva * LEVANTA - S.molhado * 2.6 - (S.queda && !pousado ? 5 : 0), freio(S.vy, e.y), dt);
     // Bem perto do arco escolhido, um empurrãozinho para o meio.
     const pv = voo && S.portas[S.feitos];
     if (pv && S.z - pv.z < 16) for (const a of pv.arcos) { const dx = a.x - S.x, dy = a.y - S.y, d = Math.hypot(dx, dy); if (d < S.r.raio * 1.25 && d > .2) { S.vx += dx * 7 * dt; S.vy += dy * 7 * dt; } }
     // Nas beiradas o ar segura aos poucos, e perto da pista há um colchão de ar.
     const fora = Math.abs(S.x) - (X - 1.8); if (fora > 0) S.vx -= Math.sign(S.x) * fora * 20 * dt;
-    if (voo && S.y < YMIN + 1.3) S.vy += (YMIN + 1.3 - S.y) * 16 * dt;
+    const chao = S.queda ? 1.1 : YMIN; if (voo && !S.queda && S.y < YMIN + 1.3) S.vy += (YMIN + 1.3 - S.y) * 16 * dt;
     S.x += S.vx * dt; S.y += S.vy * dt;
     if (Math.abs(S.x) > X) { S.x = Math.sign(S.x) * X; S.vx *= .5; }
-    if (S.y < YMIN) { S.y = YMIN; S.vy = Math.max(0, S.vy); } if (S.y > YMAX) { S.y = YMAX; S.vy = Math.min(0, S.vy); }
+    if (S.y < chao) { S.y = S.queda || S.sobe ? chao === YMIN ? perto(S.y, YMIN, 6, dt) : chao : YMIN; S.vy = Math.max(0, S.vy); } if (S.y > YMAX) { S.y = YMAX; S.vy = Math.min(0, S.vy); }
+    // na pista e no pouso, o avião segue o carrinho
+    if (voo && S.fase === 'sai') { S.x = 0; S.vx = 0; S.y = CARONA; S.vy = 0; }
+    if (voo && S.fase === 'ar' && S.feitos >= S.portas.length && S.z < S.portas.at(-1).z - 6) { S.fase = 'pousa'; S.sobe = false; S.queda = 0; S.deY = S.y; S.deZ = S.z; dica('Pouse no alvo!', 3); }
+    if (voo && S.fase === 'pousa') {
+      const u = lim((S.deZ - S.z) / (S.deZ - S.tocaZ), 0, 1), y = CARONA + (S.deY - CARONA) * (1 - u * u * (3 - 2 * u)), folga = 2.4 + 7 * (1 - u);
+      S.vy = lim((y - S.y) / Math.max(dt, .001), -9, 6); S.y = y; if (Math.abs(S.x) > folga) { S.x = Math.sign(S.x) * folga; S.vx *= .5; }
+      if (u >= 1) { S.fase = 'freia'; S.parou = 0; S.velToca = vel; S.vy = 0; S.treme = .5; Som.pousa(); aviso(Math.abs(S.x) < 1.2 ? 'Pouso perfeito!' : 'Pousou!'); if (!parado.matches) for (let i = 0; i < 14; i++) Mundo.solto(S.x + (Math.random() - .5) * 4, .8, S.z + Math.random() * 3, (Math.random() - .5) * 9, 2 + Math.random() * 4, -vel * .5, .9); }
+    }
+    if (S.fase === 'freia' && S.modo !== 'inicio') { S.y = perto(S.y, CARONA, 8, dt); S.vy = 0; S.vx = 0; S.x = perto(S.x, 0, .8, dt); }
+    carona = S.modo === 'inicio' ? perto(carona, 0, 2, dt) : S.fase === 'ar' ? perto(carona, 0, 1.3, dt) : S.fase === 'pousa' ? perto(carona, 1, 1.7, dt) : perto(carona, 1, S.fase === 'sai' && S.saiT < .1 ? 999 : 6, dt);
+    Cenario.carona(carona, S.x);
+    // tubos: a boca puxa o avião para dentro, a parede segura, e o ar leva um pouco pelas curvas
+    for (const t of S.tubos) {
+      const d = S.z - t.z; t.g.visible = d > -t.L - 16 && d < 200; if (!voo || d > 30 || d < -t.L) { if (voo && d < -t.L && !t.passou) { t.passou = 1; pede(); if (!t.raspas) { aviso('Nem raspou!'); S.energia = .4; } } continue; }
+      if (!S.avisou[t.nome]) { S.avisou[t.nome] = 1; dica(t.dica, 3); }
+      const [cx, cy] = Desafios.centro(t, S.z), [px, py] = Desafios.centro(t, S.z + vel * dt), folga = 3 + Math.max(0, d) * .3;
+      S.x += (cx - px) * S.r.leva; S.y += (cy - py) * S.r.leva;
+      const dx = S.x - cx, dy = S.y - cy, q = Math.hypot(dx, dy) || 1; if (d > 0) { S.vx -= dx * 5 * dt; S.vy -= dy * 5 * dt; }
+      if (q > folga) {
+        const nx = dx / q, ny = dy / q, v = S.vx * nx + S.vy * ny; S.x = cx + nx * folga; S.y = cy + ny * folga; if (v > 0) { S.vx -= nx * v * 1.35; S.vy -= ny * v * 1.35; }
+        if (d < 0 && S.t - t.raspou > .5) { t.raspou = S.t; t.raspas++; S.treme = Math.max(S.treme, .35); S.amassa = Math.max(S.amassa, .3); S.energia = Math.min(S.energia, -.08); Som.raspa(nx); }
+      }
+      if (d < 0) { Desafios.acende(t, S.z); if (!parado.matches && Math.random() < dt * 22) { const a = Math.random() * 7, [fx, fy] = Desafios.centro(t, S.z - 6); Mundo.solto(fx + Math.cos(a) * 3.6, fy + Math.sin(a) * 3.6, S.z + 5, 0, .8, -vel * 1.9, .9, .8); } } // pedacinhos de dados correndo
+    }
+    const tc = voo && S.tubos.find(t => S.z < t.z + 16 && S.z > t.z - t.L - 9); S.tuboCam = tc || S.tuboCam; S.noTubo = perto(S.noTubo, tc ? 1 : 0, tc ? 5 : 3, dt);
     // Alguns arcos sobem e descem ou balançam no fio.
     for (const p of S.portas) if (p.anda && p.z > S.z - 150 && p.z < S.z + 2) for (const a of p.arcos) {
       const f = Math.sin(S.t * 1.05 + p.z) * p.anda; if (a.pega || a.gira) continue;
@@ -4873,7 +5038,7 @@ if (Mundo) (() => {
       a.g.position.x = a.x; a.g.position.y = a.y;
     }
     // O dia passa durante o voo.
-    S.hora = perto(S.hora, voo ? lim((S.iniZ - S.z) / (S.iniZ - S.fimZ), 0, 1) * 2.15 : S.modo === 'fim' ? 2 : 0, 1.2, dt); Cenario.pinta(S.hora);
+    S.hora = perto(S.hora, voo ? lim((S.iniZ - S.z) / (S.iniZ - S.fimZ), 0, 1) * 2.15 : S.modo === 'fim' ? 2 : 0, 1.2, dt); Cenario.pinta(S.hora, S.chuva, lim(S.arcoiris, 0, 1) * (1 - S.chuva));
     // Festa no fim: papel picado em volta do avião.
     if (S.modo === 'fim' && S.festa > 0 && !parado.matches && (S.proxima -= dt) < 0) { S.festa--; S.proxima = .45; const x = S.x + (Math.random() - .5) * 16, y = S.y + 1 + Math.random() * 5; for (let k = 0; k < 24; k++) { const g = Math.random() * 7, f = 2 + Math.random() * 5; Mundo.solto(x, y, S.z + 9, Math.cos(g) * f, Math.sin(g) * f + 2, -vel, 1.6, 4); } }
     // arcos
@@ -4882,7 +5047,7 @@ if (Mundo) (() => {
       if (p) {
         for (const a of p.arcos) { const u = a.g.userData.aura; u.visible = true; const dentro = Math.hypot(S.x - a.x, S.y - a.y) < S.r.raio * .9; u.material.color.setHex(dentro ? 0xffe14a : 0xffffff); u.scale.setScalar(1 + (parado.matches ? 0 : Math.sin(S.t * 7) * .012)); }
         if (S.z <= p.z) passa(p);
-      } else if (S.z < S.fimZ) acaba();
+      } else if (S.z < S.fimZ - 8) acaba(); // garantia: nunca passa do fim
     }
     S.portas.forEach((p, i) => p.arcos.forEach(a => {
       // Só a passagem da vez mostra as peças, para não confundir. A peça certa entra no avião.
@@ -4898,24 +5063,30 @@ if (Mundo) (() => {
     S.amassa = Math.max(0, S.amassa - dt * .75); S.feliz = Math.max(0, S.feliz - dt * 1.4);
     S.rola = perto(S.rola, -(S.incl * .74 + S.vx / VLADO * .26), 16, dt); S.giro = Math.max(0, S.giro - dt * 1.3); S.treme = Math.max(0, S.treme - dt * 2.2);
     const parafuso = S.giro > 0 ? S.giroLado * Math.PI * 2 * (1 - S.giro) ** 2 * (1 + 2 * S.giro) : 0; // a cada três acertos seguidos, uma pirueta
-    const n = av.nave; n.position.set(S.x, S.y + Math.sin(S.t * 2.3) * .1, S.z);
-    S.pose = perto(S.pose, S.modo === 'voo' || S.modo === 'pausa' ? 0 : 1, 3, dt); // nas telas ele se mostra de cima
+    const n = av.nave; n.position.set(S.x, S.y + Math.sin(S.t * 2.3) * .1 * (1 - carona), S.z);
+    S.pose = perto(S.pose, S.modo === 'voo' || S.modo === 'pausa' ? 0 : S.modo === 'fim' ? .5 : 1, 3, dt); // nas telas ele se mostra de cima
     n.rotation.set(S.pose * -.46 + .16 + S.nariz * .16 + (voo ? Math.atan2(S.vy, vel) * .5 : S.vy * .02) + Math.sin(S.t * 1.7) * .02, voo ? -Math.atan2(S.vx, vel) * .7 : -S.vx * .022, S.rola + parafuso + S.pose * .12 + Math.sin(S.t * 1.3) * .03 + (S.tonto > 0 ? Math.sin(S.t * 22) * .25 * S.tonto : 0), 'YXZ');
-    av.dobra(.22 + Math.sin(S.t * 11) * .035 + S.vy * -.022 + Math.abs(S.vx) * .012, (S.vx - ax) / Math.max(dt, .001) * -.0058 + Math.sin(S.t * 8) * .02, S.amassa);
+    av.dobra(.22 + Math.sin(S.t * 11) * .035 + S.vy * -.022 + Math.abs(S.vx) * .012 - S.molhado * .55, (S.vx - ax) / Math.max(dt, .001) * -.0058 + Math.sin(S.t * 8) * .02, S.amassa);
+    av.papel.color.setRGB(1 - S.molhado * .42, 1 - S.molhado * .3, 1 - S.molhado * .08); // papel molhado escurece
     S.pisca -= dt; if (S.pisca < -.13) S.pisca = 2 + Math.random() * 3;
-    av.olhos.forEach((o, i) => { o.rotation.x = 1.12 - S.pose * .5; o.scale.set(1 + S.feliz * .16, (S.pisca < 0 ? .12 : 1) * (S.amassa > .35 ? .55 + i * .5 : 1) + S.feliz * .16, 1); o.userData.pup.position.set(lim(S.vx * .016, -.14, .14), lim(S.vy * .014, -.12, .12), 0); });
-    av.boca.scale.set(1 + S.feliz * .4, S.amassa > .35 ? -.7 : 1 + S.feliz * .6, 1);
+    av.olhos.forEach((o, i) => { o.rotation.x = 1.12 - S.pose * .5; o.scale.set(1 + S.feliz * .16, (S.pisca < 0 ? .12 : 1) * (S.amassa > .35 || S.molhado > .7 ? .55 + i * .5 : 1) + S.feliz * .16, 1); o.userData.pup.position.set(lim(S.vx * .016, -.14, .14), lim(S.vy * .014, -.12, .12), 0); });
+    av.boca.scale.set(1 + S.feliz * .4, S.amassa > .35 || S.molhado > .5 ? -.7 : 1 + S.feliz * .6, 1);
     Mundo.rastro(n, voo ? lim(Math.abs(S.incl) * 1.1 + Math.max(0, -S.vy) * .06 - .25 + (S.giro > 0 ? 1 : 0), 0, 1) : 0, dt);
-    Mundo.brisa(S.x, S.y, S.z, voo && !parado.matches ? lim(S.energia * 5 - .15, 0, 1) : 0, dt);
+    Mundo.brisa(S.x, S.y, S.z, voo && !parado.matches ? lim(S.energia * 5 - .15, 0, 1) * (1 - S.noTubo) : 0, dt);
     Mundo.andaBits(dt); foco(dt); Cenario.acompanha(S.z, S.t, cam.getWorldDirection(A).z > 0 ? 170 : 24);
-    Som.voo(voo ? .35 + Math.hypot(S.vx, S.vy) / VLADO * .5 + Math.max(0, vel / S.r.vel - 1) + (Math.abs(S.sopro) + S.eleva) * .5 : .1, voo ? zumbe : 0);
+    Som.voo(voo ? .35 + Math.hypot(S.vx, S.vy) / VLADO * .5 + Math.max(0, vel / S.r.vel - 1) + (Math.abs(S.sopro) + S.eleva) * .5 + S.noTubo * .5 : .1, voo ? Math.max(zumbe, S.noTubo * .45, S.fase === 'ar' ? 0 : .55 * vel / S.r.vel) : 0);
   }
 
   // ---- câmera: atrás no voo, de frente no início e no fim ----
   const cam = Mundo.camera, A = new T.Vector3(), B = new T.Vector3(), olho = new T.Vector3(3, 11, -9), alvo = new T.Vector3(0, 8, 0);
   function foco(dt) {
     const pe = cam.aspect < 1, z = S.z;
-    if (S.modo === 'voo' || S.modo === 'pausa') { const m = parado.matches ? 0 : 1; A.set(S.x * .82 - S.vx * .1 * m, S.y * .84 + 5 - S.vy * .07 * m, (pe ? 13 : 11) + S.energia * 7 * m); B.set(S.x * .86 + S.vx * .16 * m, S.y * .88 + .9 + S.vy * .1 * m, -14); } // atrasa na curva e olha para onde o avião vai
+    if (S.modo === 'voo' || S.modo === 'pausa') { const m = parado.matches ? 0 : 1; A.set(S.x * .82 - S.vx * .1 * m, S.y * .84 + 5 - S.vy * .07 * m - carona * 1.5, (pe ? 13 : 11) + S.energia * 7 * m - carona); B.set(S.x * .86 + S.vx * .16 * m, S.y * .88 + .9 + S.vy * .1 * m, -14); // atrasa na curva e olha para onde o avião vai
+      if (S.noTubo > .01 && S.tuboCam) { // no tubo, a câmera entra atrás do avião e fica perto do meio
+        const k = S.noTubo, t = S.tuboCam, [cx, cy] = Desafios.centro(t, z + 9.5), [px, py] = Desafios.centro(t, z), [fx, fy] = Desafios.centro(t, z - 14), m = (a, b) => a + (b - a) * k;
+        A.set(m(A.x, cx + (S.x - px) * .3), m(A.y, cy + 2.3 + (S.y - py) * .2), m(A.z, 9.5)); B.set(m(B.x, fx + (S.x - px) * .35), m(B.y, fy + (S.y - py) * .3), B.z);
+      }
+    }
     else if (S.modo === 'fim') { const g = parado.matches ? 0 : Math.sin(S.t * .5) * .45; A.set(S.x + Math.sin(g) * 8, S.y + 1.7, -Math.cos(g) * (pe ? 11 : 8)); B.set(S.x, S.y - (pe ? 1 : 1.5), 0); }
     else if (pe) { A.set(3.4, 10, -9.6); B.set(S.x - .2, 7.6, 0); }
     else { A.set(4.4, 9.7, -6.6); B.set(S.x + 2.9, 7.9, 0); }
@@ -4988,7 +5159,7 @@ if (Mundo) (() => {
     requestAnimationFrame(quadro);
   }
   addEventListener('resize', () => S.modo === 'pausa' && Mundo.render());
-  telaInicio(); foco(9); { const extras = ['balao', 'pipa', 'lapisao'].map(n => Mundo.obstaculo(Cenario.malha(n), 1)); Mundo.aquece(Hardware.lista.map(Hardware.peca)); extras.forEach(Mundo.solta); } requestAnimationFrame(quadro);
+  telaInicio(); foco(9); { const extras = ['balao', 'pipa', 'lapisao'].map(n => Mundo.obstaculo(Cenario.malha(n), 1)); extras.push(Desafios.chuvisco(0, 0, 3, 3)); Mundo.aquece(Hardware.lista.map(Hardware.peca)); extras.forEach(Mundo.solta); } requestAnimationFrame(quadro);
 
   // Porta para testes.
   window.Papelino = {S, passo, telas: mancheNasTelas, decola, render: Mundo.render, manual(v) { manual = v; }};

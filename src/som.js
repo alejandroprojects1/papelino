@@ -1,7 +1,7 @@
 // Todo som nasce aqui, no navegador. Nenhum arquivo de áudio.
 // Os instrumentos são calculados uma vez e guardados; tocar depois custa quase nada.
 const Som = (() => {
-  let ctx, saida, efeitos, ar, helice, ligado = true, ultimaVirada = 0;
+  let ctx, saida, efeitos, ar, agua, helice, ligado = true, ultimaVirada = 0;
   const B = {}, cordas = {};
   try { ligado = localStorage.getItem('papelino.som') !== 'nao'; } catch {}
   try { speechSynthesis.getVoices(); } catch {} // o navegador só carrega as vozes depois do primeiro pedido
@@ -39,7 +39,7 @@ const Som = (() => {
         instrumentos();
         const chiado = grava(2.5, (d, n) => { for (let i = 0; i < n; i++) d[i] = acaso(); });
         const vento = (tipo, f, q) => { const s = ctx.createBufferSource(), b = ctx.createBiquadFilter(), g = G(0); s.buffer = chiado; s.loop = true; b.type = tipo; b.frequency.value = f; b.Q.value = q; s.connect(b).connect(g).connect(saida); s.start(); return {f: b, g}; };
-        ar = vento('bandpass', 500, .7); helice = vento('lowpass', 260, 3);
+        ar = vento('bandpass', 500, .7); helice = vento('lowpass', 260, 3); agua = vento('bandpass', 2600, .5);
         const bate = ctx.createOscillator(), fundo = G(0); bate.frequency.value = 21; bate.connect(fundo).connect(helice.g.gain); bate.start(); helice.fundo = fundo; // as pás cortando o ar
       }
       if (ctx.state !== 'running') ctx.resume().catch(() => {});
@@ -84,6 +84,7 @@ const Som = (() => {
     amassa(forca = 1, lado = 0) { if (!pronto()) return; toca(B.papel[Math.random() * 3 | 0], 0, .7 * forca, {lado, vel: .9 + Math.random() * .25}); toca(B.bumbo, 0, .6 * forca, {vel: 1.3}); nota(55, .1, .4); nota(51, .22, .4); },
     vira(lado) { if (!pronto() || ctx.currentTime - ultimaVirada < .32) return; ultimaVirada = ctx.currentTime; toca(B.dobra, 0, .7, {lado: lado * .5, vel: .9 + Math.random() * .3}); },
     decola() { if (pronto()) { toca(B.sopro, 0, .55, {vel: .55}); toca(B.dobra, .05, .6); } },
+    pousa() { toca(B.bumbo, 0, .6, {vel: 1.5}); toca(B.dobra, .02, .8, {vel: .7}); toca(B.sopro, .05, .4, {vel: .7}); },
     // Lê o pedido em voz alta com a voz do próprio aparelho, se houver uma em português.
     fala(t) {
       try {
@@ -97,6 +98,8 @@ const Som = (() => {
     cala() { try { speechSynthesis.cancel(); } catch {} },
     clique() { if (pronto()) toca(B.tecla, 0, .7); },
     fim(n) { if (!pronto()) return; [60, 64, 67, 72].slice(0, n + 1).forEach((m, i) => { nota(m, i * .15, .6); nota(m + 12, i * .15 + .02, .35); }); [60, 64, 67, 72, 76].forEach((m, i) => nota(m, .15 * (n + 1) + .1 + i * .02, .4)); toca(B.bumbo, .15 * (n + 1) + .1, .7); },
+    chuva(forca) { if (agua) agua.g.gain.setTargetAtTime(forca * .2, ctx.currentTime, .15); },
+    raspa(lado) { toca(B.dobra, 0, .9, {lado, vel: .7}); toca(B.papel[1], 0, .25, {lado, vel: 1.3}); },
     voo(forca, ventilador = 0) {
       if (!ar) return; const t = ctx.currentTime;
       ar.g.gain.setTargetAtTime(forca * .13, t, .12); ar.f.frequency.setTargetAtTime(340 + forca * 800, t, .12);

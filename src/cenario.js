@@ -164,13 +164,18 @@ const Cenario = Mundo && (() => {
   ];
   const cor = (a, b, k, alvo) => alvo.setHex(a).lerp(aux.setHex(b), k), aux = new T.Color(), claro = new T.Color(), azul = new T.Color(0x8fa2ee), luzes = [[luzSol, luzSol.color.clone()], [luzFrente, luzFrente.color.clone()], [abobada, abobada.color.clone()]];
   const tingidos = [basico, matSombra, beira.material, pisos[1].material, pisos[2].material, pisos[3].material].map(m => [m, m.color.clone()]);
-  let hora = -1, altura = 34;
-  function pinta(h) {
-    h = Math.max(0, Math.min(2, h)); if (Math.abs(h - hora) < .002) return; hora = h;
+  // Arco-íris de papel, que aparece quando a chuva passa.
+  const arcoiris = new T.Mesh(new T.PlaneGeometry(236, 118), new T.MeshBasicMaterial({transparent: true, depthWrite: false, fog: false, map: tela(1024, 512, (c, w, h) => { c.lineWidth = 21; ['#e8443a', '#f58a2e', '#ffd23f', '#3fb06e', '#3f7fe0', '#7a5ae0'].forEach((k, i) => { c.save(); c.shadowColor = '#2030604d'; c.shadowBlur = 5; c.strokeStyle = k; c.beginPath(); c.arc(w / 2, h, 480 - i * 20, Math.PI, 0); c.stroke(); c.restore(); }); })})); arcoiris.renderOrder = 1; arcoiris.visible = false; cena.add(arcoiris);
+  const CINZA_CEU = {topo: new T.Color(0x54627f), meio: new T.Color(0x7685a0), base: new T.Color(0x9eabc0)};
+  let hora = -1, altura = 34, cinza = 0, faixa = 0;
+  // h: hora do dia. chuva: 0 a 1, quanto o céu fecha. arco: 0 a 1, o arco-íris.
+  function pinta(h, chuva = 0, arco = 0) {
+    if (Math.abs(arco - faixa) > .004) { faixa = arco; arcoiris.visible = arco > .01; arcoiris.material.opacity = arco * .9; }
+    h = Math.max(0, Math.min(2, h)); if (Math.abs(h - hora) < .002 && Math.abs(chuva - cinza) < .004) return; hora = h; cinza = chuva;
     const i = Math.min(1, h | 0), k = h - i, a = HORAS[i], b = HORAS[i + 1], m = (p, q) => p + (q - p) * k;
-    cor(a.topo, b.topo, k, dia.topo.value); cor(a.meio, b.meio, k, dia.meio.value); const n = cor(a.base, b.base, k, dia.base.value);
+    cor(a.topo, b.topo, k, dia.topo.value); cor(a.meio, b.meio, k, dia.meio.value); const n = cor(a.base, b.base, k, dia.base.value); for (const q in CINZA_CEU) dia[q].value.lerp(CINZA_CEU[q], chuva * .85);
     cena.fog.color.copy(n); cena.background.copy(n); longe.material.color.setRGB(n.r / azul.r, n.g / azul.g, n.b / azul.b);
-    claro.setRGB(...a.luz.map((v, j) => m(v, b.luz[j]))); for (const [o, c] of tingidos) o.color.copy(c).multiply(claro); for (const [o, c] of luzes) o.color.copy(c).multiply(claro);
+    claro.setRGB(...a.luz.map((v, j) => m(v, b.luz[j]) * (1 - chuva * [.24, .19, .1][j]))); sol.material.opacity = 1 - chuva; for (const [o, c] of tingidos) o.color.copy(c).multiply(claro); for (const [o, c] of luzes) o.color.copy(c).multiply(claro);
     pisos[0].material.color.setRGB(...a.agua.map((v, j) => m(v, b.agua[j]))); cor(a.disco, b.disco, k, sol.material.color); altura = m(a.sol, b.sol);
     brilho.material.opacity = Math.max(0, h - .8) / 1.2; brilho.visible = h > .82;
   }
@@ -178,19 +183,26 @@ const Cenario = Mundo && (() => {
   // Um carrinho de tampinhas guia o avião pela pista: é o mesmo mundo do Bincarro.
   const carro = (() => { const p = new Pecas().por(TAMPA, COR.verm, 0, 1.2, -.8, 0, 0, 0, 1.15).por(TAMPA, COR.verm, 0, 1.2, .8, 0, 0, 0, 1.15).por(TAMPA, COR.amar, 0, 2.2, .7, .9, 0, 0, .9); for (const x of [-1.3, 1.3]) for (const z of [-1, 1]) p.por(TAMPA, COR.azul, x, .75, z, 0, 0, G, .72); for (const x of [-.5, .5]) p.por(cil(.42, .42, .2), COR.branco, x, 1.9, -1.6, -1.2); return new T.Mesh(assa(T.mergeGeometries(p.g)), basico); })();
   cena.add(carro);
+  // Marcas na pista: a largada e o alvo do pouso.
+  const [largada, pouso] = [
+    c => { c.fillStyle = '#fff'; for (let i = 0; i < 8; i++) if (i !== 3 && i !== 4) c.fillRect(22 + i * 60, 250, 36, 240); for (let i = 0; i < 16; i++) for (let j = 0; j < 3; j++) { c.fillStyle = (i + j) % 2 ? '#fff' : '#14161b'; c.fillRect(i * 32, 30 + j * 32, 32, 32); } c.fillStyle = '#ffd23f'; c.beginPath(); c.moveTo(256, 170); c.lineTo(330, 300); c.lineTo(256, 262); c.lineTo(182, 300); c.fill(); },
+    c => { [['#fff', 240], ['#df2a22', 196], ['#fff', 146], ['#df2a22', 96], ['#ffd23f', 46]].forEach(([k, r]) => { c.fillStyle = k; c.beginPath(); c.arc(256, 256, r, 0, 7); c.fill(); }); }
+  ].map(f => { const m = new T.Mesh(new T.PlaneGeometry(15, 15), new T.MeshBasicMaterial({transparent: true, depthWrite: false, map: tela(512, 512, (c, w, h) => { f(c); c.globalCompositeOperation = 'source-atop'; graos(c, w, h, 5000, .16); })})); m.rotation.x = -G; m.position.y = .1; m.visible = false; tingidos.push([m.material, m.material.color.clone()]); cena.add(m); return m; });
+  function marca(a, b) { largada.position.z = a; pouso.position.z = b; largada.visible = pouso.visible = true; }
+  let junto = 0, juntoX = 0; // 1: o carrinho está embaixo do avião
   const geoAmigo = aviaoGeo().g, amigos = [[-20, 19, -70], [27, 23, -95], [-34, 27, -125]].map(([x, y, z], i) => { const m = new T.Mesh(geoAmigo, matPapel); m.userData = {x, y, z, f: i * 2}; cena.add(m); return m; });
 
   // Só o que fica para trás volta para a frente. `tras` cresce quando a câmera olha para trás.
   function acompanha(z, t, tras = 24) {
     for (const m of pisos) { const d = m.userData; m.position.z = z; d.tex.offset.y = (-m.position.z / d.nota) % 1; }
     beira.position.z = pisos[0].position.z; mare.value = t * .006 % 1;
-    const {x, y, z: cz} = camera.position; ceu.position.set(x, y, cz); longe.position.set(x, y + 20.5, cz);
+    const {x, y, z: cz} = camera.position; ceu.position.set(x, y, cz); arcoiris.position.set(x - 38, y + 47, cz - 270); longe.position.set(x, y + 20.5, cz);
     const e = altura * G / 90; const f = tras > 24 ? 1 : -1; sol.position.set(x + (f > 0 ? -70 : 92), y + Math.tan(e) * 262, cz + f * 262); sol.rotation.y = f > 0 ? Math.PI : 0; brilho.position.z = Math.ceil(z / 10) * 10 + 10;
     trechos.forEach((g, i) => { const n = Math.ceil((-TRECHO * i - z - tras) / (TRECHO * 4)); g.position.z = -TRECHO * i - n * TRECHO * 4; g.visible = g.position.z > z - 300; });
     const zc = z - 46 + Math.sin(t * .23) * 14; let pulo = 0; for (const r of rampas) pulo = Math.max(pulo, 1 - ((zc - r) / 11) ** 2);
-    carro.position.set(Math.sin(t * .5) * 2.8, .1 + pulo * 3.4, zc); carro.rotation.y = -Math.cos(t * .5) * .16;
+    const m = (a, b) => a + (b - a) * junto; carro.position.set(m(Math.sin(t * .5) * 2.8, juntoX), .1 + pulo * 3.4 * (1 - junto), m(zc, z)); carro.rotation.y = -Math.cos(t * .5) * .16 * (1 - junto);
     for (const m of amigos) { const d = m.userData; m.position.set(d.x + Math.sin(t * .3 + d.f) * 7, d.y + Math.sin(t * .7 + d.f) * 2, z + d.z); m.rotation.set(0, Math.cos(t * .3 + d.f) * -.4, Math.cos(t * .3 + d.f) * -.4); }
   }
   pinta(0); acompanha(0, 0, 170);
-  return {acompanha, malha, pinta, pulaEm(l) { rampas = l; }};
+  return {marca, carona(k, x) { junto = k; juntoX = x; }, acompanha, malha, assa, basico, pinta, pulaEm(l) { rampas = l; }};
 })();

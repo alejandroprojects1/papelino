@@ -4,8 +4,10 @@ Um avião de papel voa pela mesa da escola. Cada arco tem um hardware dentro. A 
 
 - **Jogar:** abra `index.html` no navegador. É um arquivo só e funciona sem internet.
 - **Mudar:** edite os arquivos de `src/` e rode `node montar.mjs`.
-- **Velocidade e tamanho dos arcos:** `RITMOS`, no começo de `src/jogo.js`.
-- **Ventoinhas e obstáculos:** `SOBE`, `RITMOS` (campos `pedras` e `mexe`) e `PEDRAS`, em `src/jogo.js`.
+- **Tempo da rodada:** `DURA`, no começo de `src/jogo.js` (90 segundos).
+- **O que aparece no voo:** `RITMOS`, logo abaixo. Em `plano`, cada letra diz o que vem antes de um par de arcos.
+- **Decolagem e pouso:** `ESPERA`, `CORRIDA`, `DESCE` e `FREIA`, também em `src/jogo.js`, em segundos.
+- **Tubos e chuva:** o desenho fica em `src/desafios.js`; `leva`, `linhas` e `molha`, em `RITMOS`, mudam a dificuldade.
 - **Arcos que se mexem:** `balanca`, em `RITMOS`. **Hora do dia:** `HORAS`, em `src/cenario.js`.
 - **Cenário:** `src/cenario.js`. As listas `CHAO` e `CEU` dizem o que fica onde.
 - **Peças de hardware:** `src/hardware.js`.
