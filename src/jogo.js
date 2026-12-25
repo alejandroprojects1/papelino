@@ -7,9 +7,10 @@ if (Mundo) (() => {
   // ---- ajustes fáceis de mexer ----
   const RITMOS = { // tempo: segundos entre passagens. raio: tamanho do buraco do arco.
     // pedras: antes de quais passagens há obstáculo (número repetido: dois). mexe: quanto eles andam.
-    calmo:  {tempo: 4.8, vel: 13, raio: 3.4, pedras: [3, 8], mexe: 0},
-    normal: {tempo: 3.7, vel: 17, raio: 3, pedras: [3, 5, 8, 11], mexe: 1.5},
-    rapido: {tempo: 2.8, vel: 23, raio: 2.7, pedras: [1, 3, 5, 8, 8, 11, 11], mexe: 2.4}
+    // balanca: a partir de qual passagem os arcos se mexem, e quanto.
+    calmo:  {tempo: 4.8, vel: 13, raio: 3.4, pedras: [3, 8], mexe: 0, balanca: [6, .8]},
+    normal: {tempo: 3.7, vel: 17, raio: 3, pedras: [3, 5, 8, 11], mexe: 1.5, balanca: [4, 1.3]},
+    rapido: {tempo: 2.8, vel: 23, raio: 2.7, pedras: [1, 3, 5, 8, 8, 11, 11], mexe: 2.4, balanca: [2, 1.8]}
   };
   const TOTAL = 12, LADO = 5.2, X = 9, YMIN = 2.4, YMAX = 14, VLADO = 11.5, VENTO = 4.2, VENTOS = {4: 1, 7: -1, 10: 1}; // passagem: lado para onde sopra
   const SOBE = [2, 6, 9], LEVANTA = 9; // ventoinhas na pista: antes de quais passagens, e a força
@@ -27,7 +28,7 @@ if (Mundo) (() => {
   const H = Hardware.dados, no = h => (H[h].a === 'a' ? 'na ' : 'no ');
 
   const av = Mundo.aviao();
-  const S = {modo: 'inicio', ritmo: 'calmo', t: 0, x: 0, y: 8, z: 0, vx: 0, vy: 0, amassa: 0, tonto: 0, feliz: 0, pisca: 2, serie: 0, certos: 0, feitos: 0, portas: [], ventos: [], sobem: [], pedras: [], sopro: 0, eleva: 0, rola: 0, incl: 0, inclV: 0, nariz: 0, narizV: 0, sobe: false, pose: 1, fimT: 0, ex: 0, ey: 0, energia: 0, giro: 0, giroLado: 1, treme: 0};
+  const S = {modo: 'inicio', ritmo: 'calmo', t: 0, x: 0, y: 8, z: 0, vx: 0, vy: 0, amassa: 0, tonto: 0, feliz: 0, pisca: 2, serie: 0, certos: 0, feitos: 0, portas: [], ventos: [], sobem: [], pedras: [], sopro: 0, eleva: 0, rola: 0, incl: 0, inclV: 0, nariz: 0, narizV: 0, sobe: false, pose: 1, fimT: 0, ex: 0, ey: 0, energia: 0, giro: 0, giroLado: 1, treme: 0, hora: 0, festa: 0, proxima: 0};
   let vel = 13; // no início o avião só passeia
   try { const g = localStorage.getItem('papelino.ritmo'); if (RITMOS[g]) S.ritmo = g; } catch {}
 
@@ -43,7 +44,7 @@ if (Mundo) (() => {
     S.erros = []; S.portas = roteiro().map((p, i) => {
       const z = S.z - 55 - i * passo;
       if (p.vento) { const g = Mundo.ventilador(); g.position.set(-p.vento * 15, 8, z + passo * .5); g.rotation.y = p.vento * Math.PI / 2; S.ventos.push({g, z: z + passo * .5, meio: passo * .3, lado: p.vento}); }
-      return {z, alvo: p.alvo, arcos: p.arcos.map(a => { const g = Mundo.arco(a.tipo, r.raio, Hardware.peca(a.hw)); g.position.set(a.x, a.y, z); return {...a, g, gira: 0, tremor: 0}; })};
+      return {z, alvo: p.alvo, arcos: p.arcos.map(a => { const g = Mundo.arco(a.tipo, r.raio, Hardware.peca(a.hw)); g.position.set(a.x, a.y, z); return {...a, x0: a.x, y0: a.y, g, gira: 0, tremor: 0}; }), anda: i >= r.balanca[0] && i % 2 === 0 ? r.balanca[1] : 0, deLado: i % 4 === 0};
     });
     // Ventoinhas e obstáculos ficam logo depois do arco anterior: sobra tempo para procurar o próximo hardware.
     const antesDe = (i, k) => S.portas[i].z + passo * (1 - k), tipos = mistura(['balao', 'pipa', 'lapisao']);
@@ -53,7 +54,7 @@ if (Mundo) (() => {
       g.userData.malha.scale.setScalar(P.tam); S.pedras.push({g, tipo, lado, x: tipo === 'lapisao' ? lado * 5.4 : lado * (1.5 + Math.random() * 2.5), y: tipo === 'lapisao' ? 0 : 6.5 + Math.random() * 2.5, z: antesDe(i, segunda ? .62 : .45), fase: Math.random() * 6, bateu: 0});
     });
     Cenario.pulaEm(S.sobem.map(v => v.z)); S.avisou = {};
-    S.fimZ = S.portas.at(-1).z - 30;
+    S.iniZ = S.z; S.fimZ = S.portas.at(-1).z - 30;
     corpo.classList.add('joga'); corpo.classList.remove('acabou'); $('fim').hidden = true; for (const id of ['pausa', 'manche']) $(id).hidden = true;
     $('trilha').innerHTML = S.portas.map(() => '<i></i>').join(''); placar(); pede();
     dica((Manche.placas().length ? 'Use o manche para voar.' : matchMedia('(pointer:coarse)').matches ? 'Arraste o dedo para voar.' : 'Use as setas para voar.'), 4);
@@ -92,7 +93,7 @@ if (Mundo) (() => {
     let melhor = 0; const ch = 'papelino.melhor.' + S.ritmo; try { melhor = +localStorage.getItem(ch) || 0; if (c > melhor) localStorage.setItem(ch, c); } catch {}
     $('ftxt').textContent = `${c} de ${n} peças` + (c > melhor && melhor ? '. Novo recorde!' : melhor > c ? `. Recorde: ${melhor}` : '');
     $('frev').textContent = S.erros.length ? 'Para rever: ' + S.erros.slice(0, 4).map(h => H[h].nome).join(', ') + (S.erros.length > 4 ? '...' : '') : '';
-    $('fim').hidden = false; $('bnovo').focus({preventScroll: true}); Som.fim(e); $('dica').classList.remove('vem');
+    S.festa = 2 + e * 2; S.proxima = .3; $('fim').hidden = false; $('bnovo').focus({preventScroll: true}); Som.fim(e); $('dica').classList.remove('vem');
   }
   function inicio() { Som.cala(); limpa(); S.modo = 'inicio'; corpo.classList.remove('joga', 'acabou'); $('fim').hidden = $('pausa').hidden = true; $('dica').classList.remove('vem'); $('aviso').classList.remove('vem'); armaPronto = false; telaInicio(); $('bjoga').focus({preventScroll: true}); }
   function telaInicio() {
@@ -164,6 +165,16 @@ if (Mundo) (() => {
     S.x += S.vx * dt; S.y += S.vy * dt;
     if (Math.abs(S.x) > X) { S.x = Math.sign(S.x) * X; S.vx *= .5; }
     if (S.y < YMIN) { S.y = YMIN; S.vy = Math.max(0, S.vy); } if (S.y > YMAX) { S.y = YMAX; S.vy = Math.min(0, S.vy); }
+    // Alguns arcos sobem e descem ou balançam no fio.
+    for (const p of S.portas) if (p.anda && p.z > S.z - 150 && p.z < S.z + 2) for (const a of p.arcos) {
+      const f = Math.sin(S.t * 1.05 + p.z) * p.anda; if (a.pega || a.gira) continue;
+      if (p.deLado) { a.x = a.x0 + f; if (!a.tremor) a.g.rotation.z = f * .07; } else a.y = a.y0 + f * Math.sign(a.x0);
+      a.g.position.x = a.x; a.g.position.y = a.y;
+    }
+    // O dia passa durante o voo.
+    S.hora = perto(S.hora, voo ? lim((S.iniZ - S.z) / (S.iniZ - S.fimZ), 0, 1) * 2.15 : S.modo === 'fim' ? 2 : 0, 1.2, dt); Cenario.pinta(S.hora);
+    // Festa no fim: papel picado em volta do avião.
+    if (S.modo === 'fim' && S.festa > 0 && !parado.matches && (S.proxima -= dt) < 0) { S.festa--; S.proxima = .45; const x = S.x + (Math.random() - .5) * 16, y = S.y + 1 + Math.random() * 5; for (let k = 0; k < 24; k++) { const g = Math.random() * 7, f = 2 + Math.random() * 5; Mundo.solto(x, y, S.z + 9, Math.cos(g) * f, Math.sin(g) * f + 2, -vel, 1.6, 4); } }
     // arcos
     if (voo) {
       const p = S.portas[S.feitos];
@@ -262,16 +273,21 @@ if (Mundo) (() => {
   $('topo').addEventListener('click', () => S.modo === 'voo' && document.activeElement?.blur?.()); // para a barra de espaço não apertar o botão de novo
 
   // ---- laço ----
-  let ant = 0, manual = false;
+  let ant = 0, manual = false, ritmo = 1 / 60, divida = 0;
+  // O navegador entrega os quadros com pequenos atrasos. O passo segue o ritmo médio e devolve a diferença aos poucos: o voo desliza sem tremer.
+  function liso(bruto) {
+    if (bruto > .1) { divida = 0; return .05; }
+    ritmo += (bruto - ritmo) * .12; divida += bruto - ritmo; const paga = divida * .15; divida -= paga; return lim(ritmo + paga, 0, .05);
+  }
   function quadro(agora) {
     if (!manual) {
-      const bruto = (agora - ant) / 1000, dt = lim(bruto, 0, .05); ant = agora;
+      const bruto = (agora - ant) / 1000, dt = liso(bruto); ant = agora;
       mancheNasTelas(dt); if (S.modo !== 'pausa') { passo(dt); Mundo.render(); Mundo.mede(bruto); } // na pausa, a imagem fica parada e o aparelho descansa
     }
     requestAnimationFrame(quadro);
   }
   addEventListener('resize', () => S.modo === 'pausa' && Mundo.render());
-  telaInicio(); foco(9); Mundo.aquece(Hardware.lista.map(Hardware.peca)); requestAnimationFrame(quadro);
+  telaInicio(); foco(9); { const extras = ['balao', 'pipa', 'lapisao'].map(n => Mundo.obstaculo(Cenario.malha(n), 1)); Mundo.aquece(Hardware.lista.map(Hardware.peca)); extras.forEach(Mundo.solta); } requestAnimationFrame(quadro);
 
   // Porta para testes.
   window.Papelino = {S, passo, telas: mancheNasTelas, decola, render: Mundo.render, manual(v) { manual = v; }};

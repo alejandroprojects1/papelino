@@ -16,7 +16,7 @@ const Mundo = (() => {
     return t;
   }
   cena.background = new T.Color(CEU);
-  cena.add(new T.HemisphereLight(0xffffff, 0x8f9fd8, 1.9));
+  const abobada = new T.HemisphereLight(0xffffff, 0x8f9fd8, 1.9); cena.add(abobada);
   const sol = new T.DirectionalLight(0xfff4e2, 2.3); sol.position.set(-26, 62, 4);
   cena.add(sol);
   const frente = new T.DirectionalLight(0xffffff, .9); frente.position.set(-.3, .5, 1); cena.add(frente); // clareia o lado que a criança vê
@@ -59,15 +59,6 @@ const Mundo = (() => {
       if (contorno) s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `outgoingLight += vec3(.62, .74, 1.) * (${contorno.toFixed(2)} * toque.g * pow(1. - abs(dot(normal, normalize(vViewPosition))), 3.));\n#include <opaque_fragment>`);
     };
     m.customProgramCacheKey = () => 'pecas' + contorno; return m;
-  }
-  // Manchas largas e suaves no chão, para o desenho repetido não aparecer de longe.
-  function comManchas(m, forca) {
-    m.onBeforeCompile = s => {
-      s.uniforms.pilha = {value: pilha};
-      s.vertexShader = 'varying vec2 vChao;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vChao = (modelMatrix * vec4(position, 1.)).xz * .0125;');
-      s.fragmentShader = 'precision mediump sampler2DArray; uniform sampler2DArray pilha; varying vec2 vChao;\n' + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>\n diffuseColor.rgb *= 1. + (texture(pilha, vec3(vChao, ${ALGODAO}.), 2.).r * 1.992 - 1.) * ${forca.toFixed(2)};`);
-    };
-    m.customProgramCacheKey = () => 'manchas' + forca; return m;
   }
   const plast = comTextura(new T.MeshPhongMaterial({vertexColors: true, shininess: 55, specular: 0x4a4a4a, side: T.DoubleSide}), .5);
   const caraMat = new T.MeshBasicMaterial({vertexColors: true, side: T.DoubleSide});
@@ -230,8 +221,12 @@ const Mundo = (() => {
     lugar.forEach((b, i) => { const k = b.z - z; if (k > 9 || k < -75) { b.z = z - 72 + Math.random() * 6; b.cx = x; b.cy = y; } o3.position.set((b.cx ?? x) + b.dx, Math.max(.6, (b.cy ?? y) + b.dy), b.z); o3.rotation.set(0, 0, 0); o3.scale.set(sopra, sopra, sopra); o3.updateMatrix(); brisas.setMatrixAt(i, o3.matrix); });
     brisas.instanceMatrix.needsUpdate = true;
   }
-  // Prepara arcos e materiais antes do primeiro voo, para não travar no "Jogar".
-  function aquece(pecas) { const g = TIPOS.map((t, i) => arco(t, 1, pecas[i])); pecas.slice(TIPOS.length).forEach(p => g[0].add(p)); g.forEach(x => { x.position.set(0, 8, camera.position.z + (camera.getWorldDirection(ponta).z > 0 ? 200 : -200)); }); r.compile(cena, camera); g.forEach(solta); }
+  // Antes do primeiro voo, desenha uma vez tudo o que vai aparecer. Assim nada engasga no meio do jogo.
+  function aquece(pecas) {
+    const g = TIPOS.map((t, i) => arco(t, 1, pecas[i])); pecas.slice(TIPOS.length).forEach(p => g[0].add(p)); g.push(ventilador(), ventoinha());
+    const antes = []; cena.traverse(o => { antes.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
+    r.compile(cena, camera); r.render(cena, camera); antes.forEach(([o, v, f]) => { o.visible = v; o.frustumCulled = f; }); g.forEach(solta);
+  }
 
   // ---- papel picado ----
   const MAX = 170, picado = new T.InstancedMesh(new T.PlaneGeometry(.34, .24), new T.MeshLambertMaterial({side: T.DoubleSide, emissive: 0x333333}), MAX), bits = [];
@@ -269,5 +264,5 @@ const Mundo = (() => {
     } else if (boas > 6 && nivel > 0 && voltas < 2) { voltas++; muda(nivel - 1); }
   }
 
-  return {T, COR, Pecas, caixa, cil, bola, giro, tela, TAMPA: TAMPALEVE, MAT: {PLASTICO, MADEIRA, FOLHAS, ALGODAO, METAL, PAPELAO, TECIDO, CARTOLINA}, comTextura, comManchas, matPapel, aviaoGeo, brisa, pilha, rastro, aquece, TIPOS, cena, camera, render: () => r.render(cena, camera), arco, solta, ventilador, ventoinha, obstaculo, aviao, solto, andaBits, mede, tamanho, get nivel() { return nivel; }, info: r.info};
+  return {T, COR, Pecas, caixa, cil, bola, giro, tela, TAMPA: TAMPALEVE, MAT: {PLASTICO, MADEIRA, FOLHAS, ALGODAO, METAL, PAPELAO, TECIDO, CARTOLINA}, comTextura, matPapel, aviaoGeo, sol, frente, abobada, brisa, pilha, rastro, aquece, TIPOS, cena, camera, render: () => r.render(cena, camera), arco, solta, ventilador, ventoinha, obstaculo, aviao, solto, andaBits, mede, tamanho, get nivel() { return nivel; }, info: r.info};
 })();

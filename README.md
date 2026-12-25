@@ -6,6 +6,7 @@ Um avião de papel voa pela mesa da escola. Cada arco tem um hardware dentro. A 
 - **Mudar:** edite os arquivos de `src/` e rode `node montar.mjs`.
 - **Velocidade e tamanho dos arcos:** `RITMOS`, no começo de `src/jogo.js`.
 - **Ventoinhas e obstáculos:** `SOBE`, `RITMOS` (campos `pedras` e `mexe`) e `PEDRAS`, em `src/jogo.js`.
+- **Arcos que se mexem:** `balanca`, em `RITMOS`. **Hora do dia:** `HORAS`, em `src/cenario.js`.
 - **Cenário:** `src/cenario.js`. As listas `CHAO` e `CEU` dizem o que fica onde.
 - **Peças de hardware:** `src/hardware.js`.
 - **Som:** `src/som.js`. Só efeitos, sem música: o vento e a voz de cada hardware nascem por código, sem arquivos de áudio.

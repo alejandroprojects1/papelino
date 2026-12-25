@@ -7,20 +7,20 @@ button:focus-visible{outline:4px solid #14161b;outline-offset:3px;box-shadow:0 0
 .pri{background:#0a7d55;color:#fff;min-height:4.4rem;border-radius:2.2rem;font-size:1.6rem;box-shadow:0 .35rem 0 #075c3f}
 .pri:active{transform:translateY(.3rem);box-shadow:0 .05rem 0 #075c3f}
 .claro{background:#fff}
-.ic{width:3rem;min-height:3rem;padding:0;border-radius:50%;background:#14161b48;color:#fff;flex:none}
+.ic{width:3rem;min-height:3rem;padding:0;border-radius:50%;background:#14161b80;color:#fff;flex:none}
 svg{fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}.ic svg{width:1.5rem}
 #bsom[aria-pressed=false] .on,#bsom[aria-pressed=true] .off{display:none}
 #topo{position:fixed;left:0;right:0;top:0;z-index:2;padding:calc(.8rem + env(safe-area-inset-top)) max(1rem,env(safe-area-inset-right)) 0 max(1rem,env(safe-area-inset-left));display:flex;align-items:flex-start;gap:.6rem;pointer-events:none}
-#topo button{pointer-events:auto}.e{flex:1}#bpausa,#placar,#trilha{display:none}.joga #bpausa,.joga #trilha{display:flex}.joga #placar{display:block;text-align:right}
+#topo button{pointer-events:auto}.e{flex:1}#bpausa,#placar,#trilha{display:none}.joga #bpausa,.joga #trilha{display:flex}.joga #placar{display:block;text-align:right;background:#14161b80;border-radius:1.6rem;padding:.35rem 1.1rem .45rem}
 #conta{font:800 clamp(2.4rem,5vw,4rem)/1 Gabarito;font-variant-numeric:tabular-nums;text-shadow:0 2px 12px #0006}#conta small{font-size:.55em;font-weight:700}
 #serie{font:800 1.4rem/1.2 Gabarito;color:#ffe27a;text-shadow:0 2px 6px #000a}
-#trilha{position:fixed;left:50%;translate:-50% 0;top:calc(1.6rem + env(safe-area-inset-top));gap:.3rem}
-#trilha i{width:clamp(.5rem,1.2vw,.95rem);aspect-ratio:1;border-radius:50%;background:#14161b48}
-#trilha .sim{background:#fff}#trilha .nao{background:none;box-shadow:inset 0 0 0 .16rem #14161b70}#trilha .vez{box-shadow:0 0 0 .2rem #ffd23f}
+#trilha{position:fixed;left:50%;translate:-50% 0;top:calc(1.25rem + env(safe-area-inset-top));gap:.3rem;background:#14161b80;border-radius:1rem;padding:.35rem .6rem}
+#trilha i{width:clamp(.5rem,1.2vw,.95rem);aspect-ratio:1;border-radius:50%;background:#ffffff55}
+#trilha .sim{background:#fff}#trilha .nao{background:none;box-shadow:inset 0 0 0 .16rem #ffffffa0}#trilha .vez{box-shadow:0 0 0 .2rem #ffd23f}
 #aviso,#dica{position:fixed;left:50%;translate:-50% 0;pointer-events:none;opacity:0;scale:.85;transition:opacity .2s,scale .2s;text-align:center;z-index:1}
 #aviso.vem,#dica.vem{opacity:1;scale:1}
 #alvo{display:none;position:fixed;left:50%;translate:-50% 0;top:calc(3.6rem + env(safe-area-inset-top));z-index:1;background:#fff;color:#14161b;border-radius:3rem;padding:.55rem 1.8rem .7rem;font:600 clamp(1.4rem,3vw,2.3rem)/1.1 Gabarito;box-shadow:0 .5rem 1.6rem #0003;white-space:nowrap}.joga #alvo:not(:empty){display:block}#alvo b{font-weight:800;font-size:1.25em}
-#aviso{top:24%;width:94vw;font:800 clamp(2.8rem,9vw,6rem)/1 Gabarito;letter-spacing:-.03em;text-shadow:0 3px 18px #0008}
+#aviso{top:24%;width:94vw;font:800 clamp(2.8rem,9vw,6rem)/1 Gabarito;letter-spacing:-.03em;text-shadow:0 2px 3px #0007,0 3px 18px #0008}
 #dica{bottom:calc(1.6rem + env(safe-area-inset-bottom));background:#14161be0;border-radius:1.6rem;padding:.8rem 1.4rem;font-weight:700;font-size:1.35rem;width:max-content;max-width:92vw}
 #toque{position:fixed;width:8rem;height:8rem;margin:-4rem;border-radius:50%;background:#14161b30;box-shadow:inset 0 0 0 .2rem #fff8;pointer-events:none}
 body:not(.joga) #toque{display:none}
@@ -45,11 +45,11 @@ h2{font:800 2.4rem/1.05 Gabarito;letter-spacing:-.03em}#mtxt{font-size:1.35rem;f
 #binverte i{flex:none;width:3.4rem;height:2rem;border-radius:1rem;background:#7a838b;position:relative;transition:background .15s}
 #binverte i::after{content:"";position:absolute;left:.25rem;top:.25rem;width:1.5rem;height:1.5rem;border-radius:50%;background:#fff;transition:translate .15s}
 #binverte[aria-checked=true] i{background:#0a7d55}#binverte[aria-checked=true] i::after{translate:1.4rem 0}
-#fim{position:fixed;inset:auto 0 0;z-index:2;padding:1.4rem 1.4rem calc(1.6rem + env(safe-area-inset-bottom));display:grid;justify-items:center;gap:.7rem;text-align:center;text-shadow:0 2px 14px #0007}
+#fim{position:fixed;inset:auto 0 0;z-index:2;padding:1.4rem 1.4rem calc(1.6rem + env(safe-area-inset-bottom));display:grid;justify-items:center;gap:.7rem;text-align:center;text-shadow:0 1px 3px #0007,0 2px 14px #0007}
 #fim h2{font-size:clamp(2.8rem,8vw,5.5rem)}#fim p{font-size:1.5rem;font-weight:700}#frev:empty{display:none}#fim button{text-shadow:none}
 #estrelas{display:flex;gap:.6rem}#estrelas svg{width:clamp(3.4rem,8vw,5.5rem);stroke:none;fill:#14161b55}#estrelas .sim{fill:#ffd23f;filter:drop-shadow(0 4px 0 #b87d00)}
 @media(min-width:48rem){#inicio{padding-left:6vw}h1{font-size:clamp(5rem,10.5vw,10rem)}#fim .acoes{grid-template-columns:1fr 1fr;max-width:36rem;align-items:center}}
 @media(max-width:47.9rem){#trilha{top:calc(5.4rem + env(safe-area-inset-top))}#alvo{top:calc(7rem + env(safe-area-inset-top));font-size:min(1.4rem,6vw)}#aviso{top:24%}}
-@media(max-height:30rem){#trilha{top:calc(.8rem + env(safe-area-inset-top))}#alvo{top:calc(1.9rem + env(safe-area-inset-top));font-size:1.2rem;padding:.35rem 1.2rem .45rem}#inicio{padding-top:4.1rem;padding-bottom:.8rem}h1{font-size:3.6rem}h1 small{font-size:1.1rem;margin-top:.3rem}.acoes{gap:.45rem}#inicio .pri{min-height:3.2rem}#inicio .claro{min-height:2.8rem;font-size:1.1rem}#ritmo button{min-height:2.75rem}#fim h2{font-size:2.4rem}#estrelas svg{width:2.8rem}#fim .acoes{grid-template-columns:1fr 1fr;max-width:32rem}#fim{gap:.35rem}#dica{bottom:.6rem;font-size:1.05rem}}
+@media(max-height:30rem){#trilha{top:calc(.3rem + env(safe-area-inset-top))}#alvo{top:calc(1.9rem + env(safe-area-inset-top));font-size:1.2rem;padding:.35rem 1.2rem .45rem}#inicio{padding-top:4.1rem;padding-bottom:.8rem}h1{font-size:3.6rem}h1 small{font-size:1.1rem;margin-top:.3rem}.acoes{gap:.45rem}#inicio .pri{min-height:3.2rem}#inicio .claro{min-height:2.8rem;font-size:1.1rem}#ritmo button{min-height:2.75rem}#fim h2{font-size:2.4rem}#estrelas svg{width:2.8rem}#fim .acoes{grid-template-columns:1fr 1fr;max-width:32rem}#fim{gap:.35rem}#dica{bottom:.6rem;font-size:1.05rem}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(max-height:22rem){#inicio{padding-top:3.7rem;padding-bottom:.5rem}h1{font-size:2.6rem}h1 small{display:none}.acoes{gap:.35rem}#rec{font-size:.95rem;line-height:1.1}#inicio .pri{min-height:2.8rem;font-size:1.35rem}#inicio .claro{min-height:2.75rem}#ritmo{padding:.15rem}}

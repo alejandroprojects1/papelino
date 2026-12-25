@@ -1,7 +1,7 @@
 // O cenário: um aeroporto de papel em cima da mesa, com hardware gigante no lugar dos prédios.
 // Para ficar leve, cada trecho do chão vira uma malha só, com luz e sombra já calculadas nas cores.
 const Cenario = Mundo && (() => {
-  const {T, COR, Pecas, caixa, cil, bola, giro, tela, cena, TAMPA, matPapel, aviaoGeo, comTextura, comManchas, MAT, camera, pilha} = Mundo, G = Math.PI / 2;
+  const {T, COR, Pecas, caixa, cil, bola, giro, tela, cena, TAMPA, matPapel, aviaoGeo, comTextura, MAT, camera, pilha, sol: luzSol, frente: luzFrente, abobada} = Mundo, G = Math.PI / 2;
   const CINZA = 0x59616e, CLARO = 0xdfe5ea, basico = comTextura(new T.MeshBasicMaterial({vertexColors: true, side: T.DoubleSide}));
 
   // ---- luz pronta: a mesma conta das luzes da cena, feita uma vez só ----
@@ -98,7 +98,7 @@ const Cenario = Mundo && (() => {
     graos(c, w, h, 12000, .05);
   }, true);
   // A pista é pintada primeiro e o mar por último: o que fica coberto não gasta desenho.
-  function piso(larg, comp, tex, rx, y, nota, manchas) { tex.repeat.set(rx, comp / nota); const m = new T.Mesh(new T.PlaneGeometry(larg, comp), manchas ? comManchas(new T.MeshBasicMaterial({map: tex}), manchas) : new T.MeshBasicMaterial({map: tex})); m.rotation.x = -G; m.position.y = y; m.renderOrder = 3 - y; m.userData = {tex, nota, comp}; cena.add(m); return m; }
+  function piso(larg, comp, tex, rx, y, nota) { tex.repeat.set(rx, comp / nota); const m = new T.Mesh(new T.PlaneGeometry(larg, comp), new T.MeshBasicMaterial({map: tex})); m.rotation.x = -G; m.position.y = y; m.renderOrder = 3 - y; m.userData = {tex, nota, comp}; cena.add(m); return m; }
   const asfalto = tela(512, 1024, (c, w, h) => { // feltro cinza com riscos de giz
     c.fillStyle = '#5c6684'; c.fillRect(0, 0, w, h);
     for (let i = 0; i < 5200; i++) { c.strokeStyle = i % 2 ? '#7a86aa38' : '#39425c38'; c.lineWidth = 1.4; const x = Math.random() * w, y = Math.random() * h, a = Math.random() * 7; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * 11, y + Math.sin(a) * 11); c.stroke(); }
@@ -107,7 +107,7 @@ const Cenario = Mundo && (() => {
     const giz = (cor, x, y, l, a) => { c.fillStyle = cor; c.fillRect(x, y, l, a); for (let i = 0; i < l * a / 26; i++) { c.fillStyle = '#5c668455'; c.beginPath(); c.arc(x + Math.random() * l, y + Math.random() * a, .4 + Math.random(), 0, 7); c.fill(); } for (let i = 0; i < a / 5; i++) { c.fillStyle = '#5c6684'; c.fillRect(x + (i % 2 ? -1 : l - 1.5), y + Math.random() * a, 1.6, 1 + Math.random() * 3); } };
     giz('#fff', 26, 0, 12, h); giz('#fff', w - 38, 0, 12, h); for (const y of [90, 602]) giz('#fff', w / 2 - 13, y, 26, 290); for (const x of [130, w - 156]) for (const y of [180, 692]) giz('#ffd23f', x, y, 26, 110);
   }, true);
-  const pisos = [piso(700, 640, mar, 16, -.36, 44), piso(124, 640, gramado, 5, 0, 25, .8), piso(17, 640, asfalto, 1, .06, 40)];
+  const pisos = [piso(700, 640, mar, 16, -.36, 44), piso(124, 640, gramado, 5, 0, 25), piso(17, 640, asfalto, 1, .06, 40)];
   // O mar brilha: duas camadas de manchas correm uma contra a outra e acendem onde se encontram.
   const mare = {value: 0};
   pisos[0].material.onBeforeCompile = s => {
@@ -121,12 +121,24 @@ const Cenario = Mundo && (() => {
 
   // ---- céu de aquarela e, no horizonte, uma cidade de hardware em camadas de papel ----
   const DENTRO = 1; // desenha o lado de dentro (BackSide do three.js)
+  // A pintura guarda só as pinceladas, em cinza. As cores vêm da hora do dia.
+  const dia = {topo: {value: new T.Color()}, meio: {value: new T.Color()}, base: {value: new T.Color()}};
   const ceu = new T.Mesh(new T.SphereGeometry(292, 36, 14, 0, Math.PI * 2, 0, Math.PI * .54), new T.MeshBasicMaterial({side: DENTRO, fog: false, map: tela(1024, 512, (c, w, h) => {
-    const g = c.createLinearGradient(0, 0, 0, h); for (const [p, k] of [[0, '#4d6fdc'], [.5, '#6480e4'], [.8, '#8398ec'], [.92, '#8fa2ee'], [1, '#8fa2ee']]) g.addColorStop(p, k); c.fillStyle = g; c.fillRect(0, 0, w, h);
-    for (let i = 0; i < 70; i++) { const x = Math.random() * w, y = 60 + Math.random() * h * .72, l = 90 + Math.random() * 190, a = 9 + Math.random() * 26; for (const dx of [-w, 0, w]) { c.save(); c.translate(x + dx, y); c.scale(1, a / l); const m = c.createRadialGradient(0, 0, l * .3, 0, 0, l), k = i % 3 ? '255,255,255' : '58,86,200'; m.addColorStop(0, `rgba(${k},.10)`); m.addColorStop(.85, `rgba(${k},.13)`); m.addColorStop(1, `rgba(${k},0)`); c.fillStyle = m; c.fillRect(-l, -l, l * 2, l * 2); c.restore(); } } // pinceladas, mais fortes na borda, como tinta que secou
-    for (let i = 0; i < 9000; i++) { c.fillStyle = i % 2 ? '#ffffff12' : '#2a48b012'; c.fillRect(Math.random() * w, Math.random() * h * .9, 1 + Math.random() * 3, 1); }
+    c.fillStyle = '#bcbcbc'; c.fillRect(0, 0, w, h);
+    for (let i = 0; i < 70; i++) { const x = Math.random() * w, y = 60 + Math.random() * h * .72, l = 90 + Math.random() * 190, a = 9 + Math.random() * 26; for (const dx of [-w, 0, w]) { c.save(); c.translate(x + dx, y); c.scale(1, a / l); const m = c.createRadialGradient(0, 0, l * .3, 0, 0, l), k = i % 3 ? '255,255,255' : '96,96,110'; m.addColorStop(0, `rgba(${k},.13)`); m.addColorStop(.85, `rgba(${k},.17)`); m.addColorStop(1, `rgba(${k},0)`); c.fillStyle = m; c.fillRect(-l, -l, l * 2, l * 2); c.restore(); } } // pinceladas, mais fortes na borda, como tinta que secou
+    for (let i = 0; i < 9000; i++) { c.fillStyle = i % 2 ? '#ffffff16' : '#50505a14'; c.fillRect(Math.random() * w, Math.random() * h * .9, 1 + Math.random() * 3, 1); }
   }, true)})); ceu.material.map.repeat.x = 3; ceu.renderOrder = 9; cena.add(ceu);
-  const cidade = tela(2048, 256, (c, w, h) => {
+  ceu.material.onBeforeCompile = s => {
+    Object.assign(s.uniforms, dia);
+    s.fragmentShader = 'uniform vec3 topo, meio, base;\n' + s.fragmentShader.replace('#include <map_fragment>', 'float alto = vMapUv.y; diffuseColor.rgb = mix(base, mix(meio, topo, smoothstep(.3, .85, alto)), smoothstep(.09, .36, alto)) * mix(1., texture2D(map, vMapUv).r * 2., smoothstep(.08, .16, alto));');
+  };
+  // Sol de papel: desce durante o voo.
+  const sol = new T.Mesh(new T.PlaneGeometry(86, 86), new T.MeshBasicMaterial({transparent: true, depthWrite: false, fog: false, map: tela(256, 256, c => {
+    c.translate(128, 128); const g = c.createRadialGradient(0, 0, 30, 0, 0, 128); g.addColorStop(0, '#fff6d8aa'); g.addColorStop(1, '#fff6d800'); c.fillStyle = g; c.fillRect(-128, -128, 256, 256);
+    for (const [cor, r1, r2, d] of [['#ffdf8c', 84, 62, 3], ['#fff0b8', 60, 60, 0]]) { c.save(); c.translate(d, d); c.shadowColor = '#c0702a55'; c.shadowBlur = 5; c.fillStyle = cor; c.beginPath(); for (let i = 0; i <= 64; i++) { const a = i / 64 * Math.PI * 2, q = r1 === r2 ? r1 : i % 4 < 2 ? r1 : r2; c.lineTo(Math.cos(a) * q, Math.sin(a) * q); } c.fill(); c.restore(); }
+  })})); sol.renderOrder = 1; cena.add(sol);
+  const cidade = tela(2048, 224, (c, w, h) => {
+    c.translate(0, -32); h = 256; // o alto da folha ficava vazio
     let semente = 7; const s = () => (semente = semente * 16807 % 2147483647) / 2147483647;
     const camada = (cor, luz, base, alt, passo, pecas) => {
       c.save(); c.shadowColor = '#2c449c66'; c.shadowBlur = 7; c.shadowOffsetY = -2; c.fillStyle = cor; c.beginPath(); c.moveTo(0, h); for (let x = 0; x <= w; x += 8) { const a = x / w * Math.PI * 2; c.lineTo(x, base - Math.abs(Math.sin(a * passo) * .6 + Math.sin(a * (passo + 3) + 1) * .4) * alt); } c.lineTo(w, h); c.fill(); c.restore();
@@ -135,8 +147,33 @@ const Cenario = Mundo && (() => {
     camada('#7e94e8', '#a9b9f6', 205, 60, 3, 90); camada('#6c86dc', '#9db2f4', 222, 36, 4, 130); camada('#5f8fce', '#96bdf0', 236, 22, 5, 210);
     const g = c.createLinearGradient(0, 120, 0, h); g.addColorStop(0, '#8fa2ee00'); g.addColorStop(1, '#8fa2ee'); c.globalCompositeOperation = 'source-atop'; c.fillStyle = g; c.fillRect(0, 0, w, h);
   }, true); cidade.repeat.x = 4; cidade.wrapT = ceu.material.map.wrapT = espuma.wrapS = 1001; // sem repetir para cima (ClampToEdge): evita um fio na emenda
-  const longe = new T.Mesh(new T.CylinderGeometry(286, 286, 56, 48, 1, true), new T.MeshBasicMaterial({map: cidade, side: DENTRO, transparent: true, depthWrite: false, fog: false})); cena.add(longe);
-  const beira = new T.Mesh(caixa(126, 1.2, 640), new T.MeshBasicMaterial({color: 0x2f9d5d})); beira.position.y = -.65; cena.add(beira);
+  const longe = new T.Mesh(new T.CylinderGeometry(286, 286, 49, 48, 1, true), new T.MeshBasicMaterial({map: cidade, side: DENTRO, transparent: true, depthWrite: false, fog: false})); longe.renderOrder = 2; cena.add(longe);
+  const beira = new T.Mesh(T.mergeGeometries([-1, 1].map(l => caixa(1.2, 1, 640).translate(l * 62.5, 0, 0))), new T.MeshBasicMaterial({color: 0x2f9d5d})); beira.position.y = -.52; cena.add(beira); // só as duas bordas: o meio nunca aparece
+
+  // Luzes da pista: acendem quando escurece.
+  const brilho = (() => {
+    const l = []; for (let i = 0; i < 17; i++) for (const x of [-9.3, 9.3]) l.push(new T.PlaneGeometry(2.6, 2.6).translate(x, .95, -i * 10 - 4.4));
+    const m = new T.Mesh(T.mergeGeometries(l), new T.MeshBasicMaterial({transparent: true, depthWrite: false, fog: false, map: tela(64, 64, c => { const g = c.createRadialGradient(32, 32, 1, 32, 32, 32); g.addColorStop(0, '#fff2c0'); g.addColorStop(.3, '#ffc861aa'); g.addColorStop(1, '#ff9a3000'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); })})); m.frustumCulled = false; m.renderOrder = 3; cena.add(m); return m;
+  })();
+
+  // ---- hora do dia: 0 manhã, 1 tarde dourada, 2 pôr do sol ----
+  const HORAS = [
+    {topo: 0x4d6fdc, meio: 0x6f89e8, base: 0x8fa2ee, luz: [1, 1, 1], agua: [1, 1, 1], sol: 34, disco: 0xffffff},
+    {topo: 0x5b96ea, meio: 0xa6c2ee, base: 0xffdca6, luz: [1.1, .99, .8], agua: [1.2, 1.05, .9], sol: 17, disco: 0xfff0c0},
+    {topo: 0x4b43a8, meio: 0xc0659f, base: 0xff9d72, luz: [1.02, .8, .78], agua: [1.9, .82, .86], sol: 5, disco: 0xffc27a}
+  ];
+  const cor = (a, b, k, alvo) => alvo.setHex(a).lerp(aux.setHex(b), k), aux = new T.Color(), claro = new T.Color(), azul = new T.Color(0x8fa2ee), luzes = [[luzSol, luzSol.color.clone()], [luzFrente, luzFrente.color.clone()], [abobada, abobada.color.clone()]];
+  const tingidos = [basico, matSombra, beira.material, pisos[1].material, pisos[2].material, pisos[3].material].map(m => [m, m.color.clone()]);
+  let hora = -1, altura = 34;
+  function pinta(h) {
+    h = Math.max(0, Math.min(2, h)); if (Math.abs(h - hora) < .002) return; hora = h;
+    const i = Math.min(1, h | 0), k = h - i, a = HORAS[i], b = HORAS[i + 1], m = (p, q) => p + (q - p) * k;
+    cor(a.topo, b.topo, k, dia.topo.value); cor(a.meio, b.meio, k, dia.meio.value); const n = cor(a.base, b.base, k, dia.base.value);
+    cena.fog.color.copy(n); cena.background.copy(n); longe.material.color.setRGB(n.r / azul.r, n.g / azul.g, n.b / azul.b);
+    claro.setRGB(...a.luz.map((v, j) => m(v, b.luz[j]))); for (const [o, c] of tingidos) o.color.copy(c).multiply(claro); for (const [o, c] of luzes) o.color.copy(c).multiply(claro);
+    pisos[0].material.color.setRGB(...a.agua.map((v, j) => m(v, b.agua[j]))); cor(a.disco, b.disco, k, sol.material.color); altura = m(a.sol, b.sol);
+    brilho.material.opacity = Math.max(0, h - .8) / 1.2; brilho.visible = h > .82;
+  }
 
   // Um carrinho de tampinhas guia o avião pela pista: é o mesmo mundo do Bincarro.
   const carro = (() => { const p = new Pecas().por(TAMPA, COR.verm, 0, 1.2, -.8, 0, 0, 0, 1.15).por(TAMPA, COR.verm, 0, 1.2, .8, 0, 0, 0, 1.15).por(TAMPA, COR.amar, 0, 2.2, .7, .9, 0, 0, .9); for (const x of [-1.3, 1.3]) for (const z of [-1, 1]) p.por(TAMPA, COR.azul, x, .75, z, 0, 0, G, .72); for (const x of [-.5, .5]) p.por(cil(.42, .42, .2), COR.branco, x, 1.9, -1.6, -1.2); return new T.Mesh(assa(T.mergeGeometries(p.g)), basico); })();
@@ -147,12 +184,13 @@ const Cenario = Mundo && (() => {
   function acompanha(z, t, tras = 24) {
     for (const m of pisos) { const d = m.userData; m.position.z = z; d.tex.offset.y = (-m.position.z / d.nota) % 1; }
     beira.position.z = pisos[0].position.z; mare.value = t * .006 % 1;
-    const {x, y, z: cz} = camera.position; ceu.position.set(x, y, cz); longe.position.set(x, y + 24, cz);
+    const {x, y, z: cz} = camera.position; ceu.position.set(x, y, cz); longe.position.set(x, y + 20.5, cz);
+    const e = altura * G / 90; const f = tras > 24 ? 1 : -1; sol.position.set(x + (f > 0 ? -70 : 92), y + Math.tan(e) * 262, cz + f * 262); sol.rotation.y = f > 0 ? Math.PI : 0; brilho.position.z = Math.ceil(z / 10) * 10 + 10;
     trechos.forEach((g, i) => { const n = Math.ceil((-TRECHO * i - z - tras) / (TRECHO * 4)); g.position.z = -TRECHO * i - n * TRECHO * 4; g.visible = g.position.z > z - 300; });
     const zc = z - 46 + Math.sin(t * .23) * 14; let pulo = 0; for (const r of rampas) pulo = Math.max(pulo, 1 - ((zc - r) / 11) ** 2);
     carro.position.set(Math.sin(t * .5) * 2.8, .1 + pulo * 3.4, zc); carro.rotation.y = -Math.cos(t * .5) * .16;
     for (const m of amigos) { const d = m.userData; m.position.set(d.x + Math.sin(t * .3 + d.f) * 7, d.y + Math.sin(t * .7 + d.f) * 2, z + d.z); m.rotation.set(0, Math.cos(t * .3 + d.f) * -.4, Math.cos(t * .3 + d.f) * -.4); }
   }
-  acompanha(0, 0, 170);
-  return {acompanha, malha, pulaEm(l) { rampas = l; }};
+  pinta(0); acompanha(0, 0, 170);
+  return {acompanha, malha, pinta, pulaEm(l) { rampas = l; }};
 })();
