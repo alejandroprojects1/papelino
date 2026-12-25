@@ -138,7 +138,7 @@ if (Mundo) (() => {
   function telaInicio() {
     document.querySelectorAll('#ritmo button').forEach(b => b.setAttribute('aria-pressed', b.dataset.r === S.ritmo)); $('csom').setAttribute('aria-checked', Som.ligado); $('ccheia').setAttribute('aria-checked', !!document.fullscreenElement);
     document.querySelectorAll('#aviao button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.a === S.aviao)); av.troca(S.aviao);
-    let m = 0; try { m = +localStorage.getItem('papelino.melhor.' + S.ritmo) || 0; } catch {} $('rec').textContent = m ? `Recorde: ${m} de ${RITMOS[S.ritmo].plano.length} peças` : '';
+    let m = 0; try { m = +localStorage.getItem('papelino.melhor.' + S.ritmo) || 0; } catch {} const n = RITMOS[S.ritmo].plano.length; $('rec').textContent = m ? `Recorde: ${Math.min(m, n)} de ${n} peças` : '';
   }
   function mudaRitmo(k) { if (!RITMOS[k] || k === S.ritmo) return; S.ritmo = k; try { localStorage.setItem('papelino.ritmo', k); } catch {} Som.acorda(); Som.clique(); telaInicio(); }
   // Configurações: avião, velocidade, som, tela cheia e manche. A tela inicial fica só com o Jogar.
