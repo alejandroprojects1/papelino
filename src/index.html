@@ -7,6 +7,7 @@
 /*ESTILO*/</style></head><body>
 <canvas id="cena" aria-hidden="true"></canvas>
 <div id="topo">
+  <button class="ic" id="bconfig" aria-label="Configurações"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.6"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.64 5.64l2.1 2.1M16.26 16.26l2.1 2.1M5.64 18.36l2.1-2.1M16.26 7.74l2.1-2.1"/></svg></button>
   <button class="ic" id="bpausa" aria-label="Pausar"><svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg></button>
   <button class="ic" id="bsom" aria-label="Som" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 10v4h3l5 4V6L7 10z"/><path class="on" d="M15.5 9.5a4 4 0 0 1 0 5M18 7a8 8 0 0 1 0 10"/><path class="off" d="M16 10l4 4M20 10l-4 4"/></svg></button>
   <button class="ic" id="bcheia" aria-label="Tela cheia"><svg viewBox="0 0 24 24"><path d="M5 9V5h4M15 5h4v4M19 15v4h-4M9 19H5v-4"/></svg></button>
@@ -20,19 +21,26 @@
 <div id="toque" hidden><i></i></div>
 
 <main id="inicio">
-  <h1>Papelino<small>Ache o hardware e passe no arco.</small></h1>
-  <div class="acoes">
-    <p id="rec"></p>
-    <div class="escolhe" id="aviao" role="group" aria-label="Escolha o avião">
-      <button data-a="0">Simples</button><button data-a="1">Turbinado</button><button data-a="2">Borboleta</button>
-    </div>
-    <div class="escolhe" id="ritmo" role="group" aria-label="Escolha a velocidade">
-      <button data-r="calmo">Calmo</button><button data-r="normal">Normal</button><button data-r="rapido">Rápido</button>
-    </div>
-    <button class="pri" id="bjoga">Jogar</button>
-    <button class="claro" id="bmanche"><i id="luz"></i><span id="tmanche">Ligar o manche</span></button>
-  </div>
+  <h1>Papelino</h1>
+  <button class="pri" id="bjoga">Jogar</button>
 </main>
+
+<div id="config" role="dialog" aria-labelledby="ctit" hidden>
+  <h2 id="ctit">Configurações</h2>
+  <div class="grupo"><span>Avião</span><div class="escolhe" id="aviao" role="group" aria-label="Escolha o avião">
+    <button data-a="0">Simples</button><button data-a="1">Turbinado</button><button data-a="2">Borboleta</button>
+  </div></div>
+  <div class="grupo"><span>Velocidade</span><div class="escolhe" id="ritmo" role="group" aria-label="Escolha a velocidade">
+    <button data-r="calmo">Calmo</button><button data-r="normal">Normal</button><button data-r="rapido">Rápido</button>
+  </div></div>
+  <div class="dupla">
+    <button class="chave" id="csom" role="switch" aria-checked="true"><span>Som</span><i></i></button>
+    <button class="chave" id="ccheia" role="switch" aria-checked="false"><span>Tela cheia</span><i></i></button>
+  </div>
+  <button id="bmanche"><i id="luz"></i><span id="tmanche">Ligar o manche</span></button>
+  <p id="rec"></p>
+  <button class="pri" id="bpronto">Pronto</button>
+</div>
 
 <div class="painel" id="pausa" role="dialog" aria-modal="true" aria-labelledby="ptit" hidden><div>
   <h2 id="ptit">Pausa</h2><p id="ptxt"></p>
@@ -52,7 +60,7 @@
   <ol id="passos" aria-hidden="true"></ol>
   <div class="acoes">
     <button class="pri" id="bensina">Ensinar as direções</button>
-    <button id="binverte" role="switch" aria-checked="false"><span>Puxar para subir, como em avião</span><i></i></button>
+    <button class="chave" id="binverte" role="switch" aria-checked="false"><span>Puxar para subir, como em avião</span><i></i></button>
     <button id="bpula" hidden>Pular o botão</button>
     <button id="bfecha">Pronto</button>
   </div>

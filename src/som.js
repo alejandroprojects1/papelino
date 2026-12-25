@@ -1,8 +1,8 @@
-// Todo som nasce aqui, no navegador. Nenhum arquivo de áudio.
+// Os efeitos nascem aqui, no navegador, sem arquivos. A voz é a única gravada (src/voz) e só diz qual hardware pegar.
 // Os instrumentos são calculados uma vez e guardados; tocar depois custa quase nada.
 const Som = (() => {
   let ctx, saida, efeitos, ar, helice, ligado = true, ultimaVirada = 0;
-  const B = {}, cordas = {};
+  const B = {}, cordas = {}, FALAS = /*VOZES*/{}, falas = {}; let vozes, falando, vez = 0;
   try { ligado = localStorage.getItem('papelino.som') !== 'nao'; } catch {}
   const acaso = () => Math.random() * 2 - 1, hz = m => 440 * 2 ** ((m - 69) / 12);
 
@@ -36,6 +36,8 @@ const Som = (() => {
         efeitos.connect(saida); efeitos.connect(eco); eco.connect(claro).connect(volta).connect(eco); claro.connect(quanto).connect(saida);
         saida.connect(teto).connect(ctx.destination);
         instrumentos();
+        vozes = G(1); vozes.connect(saida);
+        for (const k in FALAS) falas[k] = new Promise(ok => ctx.decodeAudioData(Uint8Array.from(atob(FALAS[k]), c => c.charCodeAt(0)).buffer, ok, () => ok(null)));
         const chiado = grava(2.5, (d, n) => { for (let i = 0; i < n; i++) d[i] = acaso(); });
         const vento = (tipo, f, q) => { const s = ctx.createBufferSource(), b = ctx.createBiquadFilter(), g = G(0); s.buffer = chiado; s.loop = true; b.type = tipo; b.frequency.value = f; b.Q.value = q; s.connect(b).connect(g).connect(saida); s.start(); return {f: b, g}; };
         ar = vento('bandpass', 500, .7); helice = vento('lowpass', 260, 3);
@@ -75,8 +77,19 @@ const Som = (() => {
     processador() { for (let i = 0; i < 6; i++) bip([1047, 1319, 1568, 2093, 1568, 2637][i], i * .05, .05, .05, 'square'); }
   };
 
+  // ---- voz ----
+  function cala() { vez++; if (!falando) return; try { falando.stop(); } catch {} falando = null; efeitos.gain.cancelScheduledValues(0); efeitos.gain.setTargetAtTime(.9, ctx.currentTime, .08); }
+  // Diz "Passe no mouse". Um pedido novo cala o anterior, e os efeitos baixam enquanto a voz fala.
+  function diz(hw, espera = 0) {
+    cala(); const n = vez;
+    setTimeout(() => falas[hw]?.then(b => {
+      if (n !== vez || !b || !ligado) return;
+      const s = falando = ctx.createBufferSource(), t = ctx.currentTime; s.buffer = b; s.connect(vozes); s.start(); s.onended = () => { if (falando === s) falando = null; };
+      efeitos.gain.setTargetAtTime(.4, t, .04); efeitos.gain.setTargetAtTime(.9, t + b.duration, .15);
+    }), espera * 1000);
+  }
   return {
-    acorda, get ligado() { return ligado; }, get contexto() { return ctx; }, get saida() { return saida; }, VOZ,
+    acorda, diz, cala, get ligado() { return ligado; }, get contexto() { return ctx; }, get saida() { return saida; }, VOZ,
     troca() { ligado = !ligado; try { localStorage.setItem('papelino.som', ligado ? 'sim' : 'nao'); } catch {} acorda(); if (ctx) saida.gain.setTargetAtTime(ligado ? 1 : 0, ctx.currentTime, .02); return ligado; },
     arco(serie, hw, lado = 0) { toca(B.sopro, 0, .15, {lado, vel: 1.2}); const i = Math.min(serie, 6), e = [72, 74, 76, 79, 81, 84, 86, 88]; nota(e[i], 0, .6); nota(e[i + 1], .08, .6); if (VOZ[hw]) setTimeout(VOZ[hw], 200); },
     mosca() { nota(91, .17, .4); },

@@ -10,26 +10,28 @@ if (Mundo) (() => {
   //   .  nada      s  ventoinha no chão      o  obstáculo      O  dois obstáculos      T  tubo
   // Vento só no chão, em poucas partes, e nunca ao lado de um tubo.
   const RITMOS = {
-    // vel: velocidade. raio: buraco do arco. forca: quanto o manche puxa. mexe: quanto os obstáculos andam. balanca: de qual arco em diante eles se mexem, e quanto.
+    // vel: velocidade. raio: buraco do arco. forca: quanto o manche puxa. fila: até quantos segundos um arco fica na frente do outro. mexe: quanto os obstáculos andam. balanca: de qual arco em diante eles se mexem, e quanto.
     // leva: quanto o tubo leva o avião pelas curvas (1 = sozinho). tampas: quantas há em cada tubo, até onde cada uma fecha (0 = metade) e quanto gira.
-    calmo:  {vel: 13, raio: 3.4, forca: 9, plano: '..soT.o.oT.so.', mexe: 0, balanca: [6, .8], leva: .6, tampas: [3, .3, 0]},
-    normal: {vel: 17, raio: 3, forca: 10.5, plano: '..soT.o.oT.os.o.', mexe: 1.5, balanca: [4, 1.3], leva: .3, tampas: [4, -.2, 0]},
-    rapido: {vel: 23, raio: 2.7, forca: 12, plano: '..oso.T.O.soO.T.O.soO.', mexe: 2.4, balanca: [2, 1.8], leva: .1, tampas: [5, -.5, .45]}
+    calmo:  {vel: 13, raio: 3.4, forca: 9, fila: 1.2, plano: '..soT.o.T.so', mexe: 0, balanca: [6, .8], leva: .6, tampas: [2, 1.8, 0]},
+    normal: {vel: 17, raio: 3, forca: 10.5, fila: 1, plano: '..soT.o.oT.so.', mexe: 1.5, balanca: [4, 1.3], leva: .3, tampas: [3, 1.1, 0]},
+    rapido: {vel: 23, raio: 2.7, forca: 12, fila: .8, plano: '..soOT.o.sO.T.OsoO', mexe: 2.4, balanca: [2, 1.8], leva: .1, tampas: [3, .9, .25]}
   };
   const TUBO = 7; // segundos dentro de cada tubo
-  const ANTES = 6.4; // distância até o primeiro arco: quanto maior, mais tempo depois da decolagem
+  const ANTES = 7.2; // distância até o primeiro arco: quanto maior, mais tempo depois da decolagem
   // Decolagem: espera, corre na pista. Pouso: desce, freia, para. Tudo em segundos. CARONA: altura do avião em cima do carrinho.
   const ESPERA = 1, CORRIDA = 2.4, DESCE = 3.4, FREIA = 2.4, PARADO = .5, CARONA = 3.2, PERDE = ESPERA + (CORRIDA + FREIA) / 2 + PARADO;
-  const LADO = 5.2, X = 9, YMIN = 2.4, YMAX = 14, VLADO = 11.5, LEVANTA = 9;
+  const X = 10, YMIN = 2.4, YMAX = 14, VLADO = 11.5, LEVANTA = 9;
 
   // Roteiro do voo: cada passagem pede um hardware (alvo) e mostra dois arcos, um certo e um errado.
   const mistura = l => { l = [...l]; for (let i = l.length - 1; i > 0; i--) { const k = Math.random() * (i + 1) | 0; [l[i], l[k]] = [l[k], l[i]]; } return l; };
-  function roteiro(n) {
-    const lados = mistura(Array.from({length: n}, (_, i) => i % 2 ? 1 : -1)), tipos = mistura(Mundo.TIPOS), alvos = [];
+  // Cada par muda de jeito: bem abertos para os lados, um no alto e outro embaixo, ou um na frente do outro.
+  const JEITOS = {largo: [6.7, .8, .4], alto: [4.8, 2.9, .4], fila: [5.4, 1.3, 1]}; // distância do meio, diferença de altura, quanto um fica na frente do outro
+  function roteiro(n, r) {
+    const lados = mistura(Array.from({length: n}, (_, i) => i % 2 ? 1 : -1)), tipos = mistura(Mundo.TIPOS), alvos = [], jeitos = []; while (jeitos.length < n) jeitos.push(...mistura(Object.keys(JEITOS))); if (jeitos[0] === 'fila') [jeitos[0], jeitos[1]] = [jeitos[1], jeitos[0]]; // o primeiro nunca chega cedo
     while (alvos.length < n) { const l = mistura(Hardware.lista); if (l[0] === alvos.at(-1)) l.reverse(); alvos.push(...l); } // todos aparecem uma vez antes de algum repetir
     return alvos.slice(0, n).map((alvo, i) => {
-      const outro = mistura(Hardware.lista.filter(h => Hardware.combina(alvo, h)))[0], y = 6 + Math.random() * 4.4, dy = (Math.random() - .5) * 2.4;
-      return {alvo, arcos: [{hw: alvo, x: LADO * lados[i], y: y + dy / 2, tipo: tipos[i % 5]}, {hw: outro, x: -LADO * lados[i], y: y - dy / 2, tipo: tipos[(i + 2) % 5]}]};
+      const outro = mistura(Hardware.lista.filter(h => Hardware.combina(alvo, h)))[0], [lado, dy, dz] = JEITOS[jeitos[i]], s = Math.random() < .5 ? -1 : 1, y = 8.5 + (Math.random() - .5) * (2.9 - dy) * 1.4, frente = Math.random() < .5, d = dz * r.fila * r.vel;
+      return {alvo, arcos: [{hw: alvo, x: lado * lados[i], y: y + s * dy, d: frente ? d : 0, tipo: tipos[i % 5]}, {hw: outro, x: -lado * lados[i], y: y - s * dy, d: frente ? 0 : d, tipo: tipos[(i + 2) % 5]}]};
     });
   }
   const VOLTA = 88000; // depois de muitas partidas, volta ao começo do mundo. Neste passo todos os desenhos do chão se repetem.
@@ -62,7 +64,7 @@ if (Mundo) (() => {
   // As tampas do tubo: cada uma fecha um lado diferente da anterior.
   function poeTampas(r) {
     const [n, corte, gira] = r.tampas; let lado = Math.random() * 4 | 0;
-    return Array.from({length: n}, (_, i) => { lado = r === RITMOS.calmo ? (lado + 2) % 4 & 2 : (lado + 1 + (Math.random() * 3 | 0)) % 4; return {...Desafios.tampa(corte), u: .17 + .73 * i / (n - 1), ang: lado * Math.PI / 2, corte, gira: gira * (i % 2 ? 1 : -1), abre: 0}; });
+    return Array.from({length: n}, (_, i) => { lado = r === RITMOS.calmo ? (lado + 2) % 4 & 2 : (lado + 1 + (Math.random() * 3 | 0)) % 4; return {...Desafios.tampa(corte), u: .24 + .6 * i / (n - 1), ang: lado * Math.PI / 2, corte, gira: gira * (i % 2 ? 1 : -1), abre: 0}; });
   }
   function limpa() { S.portas.forEach(p => p.arcos.forEach(a => Mundo.solta(a.g))); for (const l of [S.sobem, S.pedras]) l.forEach(v => Mundo.cena.remove(v.g)); S.portas = []; S.sobem = []; S.pedras = []; S.tubos.forEach(t => { t.g.visible = false; t.tampas.forEach(q => Mundo.cena.remove(q.g)); }); S.tubos = []; Cenario.pulaEm([]); }
   function decola() {
@@ -72,9 +74,9 @@ if (Mundo) (() => {
     Object.assign(S, {modo: 'voo', fase: 'sai', saiT: 0, x: 0, y: CARONA, vx: 0, vy: 0, incl: 0, inclV: 0, nariz: 0, narizV: 0, sobe: false, amassa: 0, tonto: 0, turbo: 0, serie: 0, certos: 0, feitos: 0, eleva: 0, ex: 0, ey: 0, energia: 0, giro: 0, treme: 0, voado: 0, ajuste: 1, embalo: 0, r});
     if (S.z < -VOLTA) S.z += VOLTA;
     let z = S.z - comeco + passo;
-    S.erros = []; S.avisou = {}; S.portas = roteiro(n).map((p, i) => {
+    S.erros = []; S.avisou = {}; S.portas = roteiro(n, r).map((p, i) => {
       z -= passo + extra(plano[i]);
-      return {z, alvo: p.alvo, arcos: p.arcos.map(a => { const g = Mundo.arco(a.tipo, r.raio, Hardware.peca(a.hw)); g.position.set(a.x, a.y, z); return {...a, x0: a.x, y0: a.y, g, gira: 0, tremor: 0}; }), anda: i >= r.balanca[0] && i % 2 === 0 ? r.balanca[1] : 0, deLado: i % 4 === 0};
+      return {z, alvo: p.alvo, arcos: p.arcos.map(a => { const g = Mundo.arco(a.tipo, r.raio, Hardware.peca(a.hw)); g.position.set(a.x, a.y, z + a.d); return {...a, z: z + a.d, x0: a.x, y0: a.y, g, gira: 0, tremor: 0}; }), anda: i >= r.balanca[0] && i % 2 === 0 ? r.balanca[1] : 0, deLado: i % 4 === 0};
     });
     // O que vem antes de cada par de arcos. Fica logo depois do arco anterior: sobra tempo para procurar o próximo hardware.
     const tipos = mistura(['balao', 'pipa', 'lapisao']), tubos = mistura(['cabo', 'rolo']); let np = 0;
@@ -91,7 +93,7 @@ if (Mundo) (() => {
     Cenario.pulaEm(S.sobem.map(v => v.z));
     vel = 0; S.iniZ = S.z; S.fimZ = S.portas.at(-1).z - fim; S.tocaZ = S.portas.at(-1).z - 6 - DESCE * r.vel; Cenario.marca(S.z - 4, S.tocaZ); aviso('Preparar...');
     corpo.classList.add('joga'); corpo.classList.remove('acabou'); $('fim').hidden = true; for (const id of ['pausa', 'manche']) $(id).hidden = true;
-    $('trilha').innerHTML = S.portas.map(() => '<i></i>').join(''); placar(); pede();
+    $('trilha').innerHTML = S.portas.map(() => '<i></i>').join(''); placar(); pede(1);
     dica((Manche.placas().length ? 'Use o manche para voar.' : matchMedia('(pointer:coarse)').matches ? 'Arraste o dedo para voar.' : 'Use as setas para voar.'), 4);
     document.activeElement?.blur?.();
   }
@@ -99,23 +101,23 @@ if (Mundo) (() => {
     $('conta').innerHTML = `${S.certos}<small> / ${S.portas.length}</small>`; 
     $('trilha').children[S.feitos]?.classList.add('vez');
   }
-  function pede() { const h = S.portas[S.feitos]?.alvo; $('alvo').innerHTML = h ? `Passe ${no(h)}<b>${H[h].nome}</b>` : ''; }
+  // Mostra e diz qual hardware pegar. `espera` deixa o som do arco passar primeiro.
+  function pede(espera = .6) { const h = S.portas[S.feitos]?.alvo; h ? Som.diz(h, espera) : Som.cala(); $('alvo').innerHTML = h ? `Passe ${no(h)}<b>${H[h].nome}</b>` : ''; }
   let ta, td;
   function aviso(t) { $('aviso').textContent = t; $('aviso').classList.add('vem'); clearTimeout(ta); ta = setTimeout(() => $('aviso').classList.remove('vem'), 1300); }
   function dica(t, s) { $('dica').textContent = t; $('dica').classList.add('vem'); clearTimeout(td); td = setTimeout(() => $('dica').classList.remove('vem'), s * 1000); }
 
   // Errar não acaba o voo: o papel amassa, o avião desce um pouco e volta ao normal.
   function amassa(forca) { S.amassa = Math.max(S.amassa, forca); S.tonto = .7 * forca; S.vy = -9 * forca; S.vx *= .4; S.energia = -.12 * forca; S.treme = forca; S.giro = 0; Som.amassa(forca, S.x / 14); }
-  function passa(p) {
-    const r = S.r.raio, i = S.feitos;
-    let a = null, d = 1e9; for (const q of p.arcos) { const k = Math.hypot(S.x - q.x, S.y - q.y); if (k < d) { d = k; a = q; } }
-    const dentro = d < r * .97, bom = dentro && a.hw === p.alvo;
-    p.arcos.forEach(q => { q.g.userData.aura.visible = false; if (!(bom && q === a)) q.some = .3; });
+  function passa(p, a) {
+    const r = S.r.raio, i = S.feitos, d = Math.hypot(S.x - a.x, S.y - a.y), dentro = d < r * .97, bom = dentro && a.hw === p.alvo;
+    if (!dentro && a.hw !== p.alvo) { a.g.userData.aura.visible = false; a.some = .3; if (d < r * 1.4) { a.tremor = 1; amassa(.5); aviso('Raspou!'); } return; } // passou por fora do errado: o certo ainda vem
+    p.arcos.forEach(q => { q.g.userData.aura.visible = false; if (!(bom && q === a)) q.some = .3; if (!q.foi) { q.foi = 1; q.fecha = 1; } }); // o que ficou na frente se fecha, para não confundir com o próximo pedido
     if (bom) {
       S.serie++; S.certos++; S.turbo = 1; S.energia = Math.min(.4, S.energia + .2); if (S.serie % 3 === 0 && !parado.matches) { S.giro = 1; S.giroLado = S.vx > 0 ? -1 : 1; Som.vira(-S.giroLado); } a.gira = 1; a.pega = 1; Som.arco(S.serie - 1, a.hw, a.x / 14);
       if (d < r * .28) Som.mosca();
       aviso(S.serie % 3 ? ['Boa!', 'Isso!', 'Achou!'][i % 3] : S.serie + ' seguidos!');
-      if (!parado.matches) for (let k = 0; k < 22; k++) { const g = k / 22 * Math.PI * 2; Mundo.solto(a.x + Math.cos(g) * r, a.y + Math.sin(g) * r, p.z, Math.cos(g) * 4, Math.sin(g) * 4 + 2, -vel * .75, 1.1); }
+      if (!parado.matches) for (let k = 0; k < 22; k++) { const g = k / 22 * Math.PI * 2; Mundo.solto(a.x + Math.cos(g) * r, a.y + Math.sin(g) * r, a.z, Math.cos(g) * 4, Math.sin(g) * 4 + 2, -vel * .75, 1.1); }
     } else { S.serie = 0; a.tremor = 1; if (dentro) a.gira = 1; S.erros.push(p.alvo); const bateu = !dentro && d < r * 1.4; amassa(bateu ? 1 : .55); aviso(bateu ? 'Raspou!' : dentro ? `${H[a.hw].a === 'a' ? 'Essa é a' : 'Esse é o'} ${H[a.hw].nome}` : 'Quase!'); }
     const b = $('trilha').children[i]; b?.classList.remove('vez'); b?.classList.add(bom ? 'sim' : 'nao');
     S.feitos++; placar(); pede();
@@ -130,16 +132,19 @@ if (Mundo) (() => {
     $('frev').textContent = rever.length ? 'Para rever: ' + rever.slice(0, 4).map(h => H[h].nome).join(', ') + (rever.length > 4 ? '...' : '') : '';
     S.festa = 2 + e * 2; S.proxima = .3; $('fim').hidden = false; $('bnovo').focus({preventScroll: true}); Som.fim(e); $('dica').classList.remove('vem');
   }
-  function inicio() { limpa(); S.modo = 'inicio'; S.fase = 'ar'; corpo.classList.remove('joga', 'acabou'); $('fim').hidden = $('pausa').hidden = true; $('dica').classList.remove('vem'); $('aviso').classList.remove('vem'); armaPronto = false; telaInicio(); $('bjoga').focus({preventScroll: true}); }
+  function inicio() { limpa(); Som.cala(); S.modo = 'inicio'; S.fase = 'ar'; corpo.classList.remove('joga', 'acabou'); $('fim').hidden = $('pausa').hidden = true; $('dica').classList.remove('vem'); $('aviso').classList.remove('vem'); armaPronto = false; telaInicio(); $('bjoga').focus({preventScroll: true}); }
   // Troca de avião: ele dá uma pirueta e já aparece o outro.
   function escolhe(k) { k = (k + AVIOES.length) % AVIOES.length; if (k === S.aviao) return; const l = k > S.aviao ? 1 : -1; S.aviao = k; try { localStorage.setItem('papelino.aviao', AVIOES[k]); } catch {} Som.acorda(); Som.vira(l); if (!parado.matches) { S.giro = 1; S.giroLado = -l; } telaInicio(); }
   function telaInicio() {
-    document.querySelectorAll('#ritmo button').forEach(b => b.setAttribute('aria-pressed', b.dataset.r === S.ritmo));
+    document.querySelectorAll('#ritmo button').forEach(b => b.setAttribute('aria-pressed', b.dataset.r === S.ritmo)); $('csom').setAttribute('aria-checked', Som.ligado); $('ccheia').setAttribute('aria-checked', !!document.fullscreenElement);
     document.querySelectorAll('#aviao button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.a === S.aviao)); av.troca(S.aviao);
     let m = 0; try { m = +localStorage.getItem('papelino.melhor.' + S.ritmo) || 0; } catch {} $('rec').textContent = m ? `Recorde: ${m} de ${RITMOS[S.ritmo].plano.length} peças` : '';
   }
-  function pausa(t = '') { if (S.modo !== 'voo') return; S.modo = 'pausa'; $('ptxt').textContent = t; $('pausa').hidden = false; armaPronto = false; $('bvolta').focus(); Som.voo(0); }
-  function volta() { if (S.modo !== 'pausa') return; $('pausa').hidden = true; S.modo = 'voo'; document.activeElement?.blur?.(); Som.acorda(); }
+  function mudaRitmo(k) { if (!RITMOS[k] || k === S.ritmo) return; S.ritmo = k; try { localStorage.setItem('papelino.ritmo', k); } catch {} Som.acorda(); Som.clique(); telaInicio(); }
+  // Configurações: avião, velocidade, som, tela cheia e manche. A tela inicial fica só com o Jogar.
+  function config(abre) { S.config = abre; $('config').hidden = !abre; corpo.classList.toggle('ajusta', abre); armaPronto = false; telaInicio(); (abre ? document.querySelector('#aviao [aria-pressed=true]') : $('bconfig')).focus({preventScroll: true}); }
+  function pausa(t = '') { if (S.modo !== 'voo') return; S.modo = 'pausa'; $('ptxt').textContent = t; $('pausa').hidden = false; armaPronto = false; $('bvolta').focus(); Som.voo(0); Som.cala(); }
+  function volta() { if (S.modo !== 'pausa') return; $('pausa').hidden = true; S.modo = 'voo'; document.activeElement?.blur?.(); Som.acorda(); pede(.4); }
 
   // ---- um passo do mundo ----
   function passo(dt) {
@@ -200,13 +205,13 @@ if (Mundo) (() => {
     S.vx = perto(S.vx, S.incl * forca, freio(S.vx, e.x), dt); S.vy = perto(S.vy, S.nariz * forca * .85 * (1 + S.energia * .7) - Math.abs(S.incl) * .35 + S.eleva * LEVANTA, freio(S.vy, e.y), dt);
     // Bem perto do arco escolhido, um empurrãozinho para o meio.
     const pv = voo && S.portas[S.feitos];
-    if (pv && S.z - pv.z < 16) for (const a of pv.arcos) { const dx = a.x - S.x, dy = a.y - S.y, d = Math.hypot(dx, dy); if (d < S.r.raio * 1.25 && d > .2) { S.vx += dx * 7 * dt; S.vy += dy * 7 * dt; } }
+    if (pv) for (const a of pv.arcos) if (S.z - a.z < 16 && !a.foi) { const dx = a.x - S.x, dy = a.y - S.y, d = Math.hypot(dx, dy); if (d < S.r.raio * 1.25 && d > .2) { S.vx += dx * 7 * dt; S.vy += dy * 7 * dt; } }
     // Nas beiradas o ar segura aos poucos, e perto da pista há um colchão de ar.
-    const fora = Math.abs(S.x) - (X - 1.8); if (fora > 0) S.vx -= Math.sign(S.x) * fora * 20 * dt;
+    const LX = X + S.noTubo * 1.5, LY = YMAX + S.noTubo * 3, fora = Math.abs(S.x) - (LX - 1.8); if (fora > 0) S.vx -= Math.sign(S.x) * fora * 20 * dt;
     if (voo && S.y < YMIN + 1.3) S.vy += (YMIN + 1.3 - S.y) * 16 * dt;
     S.x += S.vx * dt; S.y += S.vy * dt;
-    if (Math.abs(S.x) > X) { S.x = Math.sign(S.x) * X; S.vx *= .5; }
-    if (S.y < YMIN) { S.y = S.sobe ? perto(S.y, YMIN, 6, dt) : YMIN; S.vy = Math.max(0, S.vy); } if (S.y > YMAX) { S.y = YMAX; S.vy = Math.min(0, S.vy); }
+    if (Math.abs(S.x) > LX) { S.x = Math.sign(S.x) * LX; S.vx *= .5; }
+    if (S.y < YMIN) { S.y = S.sobe ? perto(S.y, YMIN, 6, dt) : YMIN; S.vy = Math.max(0, S.vy); } if (S.y > LY) { S.y = LY; S.vy = Math.min(0, S.vy); }
     // na pista e no pouso, o avião segue o carrinho
     if (voo && S.fase === 'sai') { S.x = 0; S.vx = 0; S.y = CARONA; S.vy = 0; }
     if (voo && S.fase === 'ar' && S.feitos >= S.portas.length && S.z < S.portas.at(-1).z - 6) { S.fase = 'pousa'; S.sobe = false; S.deY = S.y; S.deZ = S.z; dica('Pouse no alvo!', 3); }
@@ -248,7 +253,7 @@ if (Mundo) (() => {
       const p = S.portas[S.feitos];
       if (p) {
         for (const a of p.arcos) { const u = a.g.userData.aura; u.visible = true; const dentro = Math.hypot(S.x - a.x, S.y - a.y) < S.r.raio * .9; u.material.color.setHex(dentro ? 0xffe14a : 0xffffff); u.scale.setScalar(1 + (parado.matches ? 0 : Math.sin(S.t * 7) * .012)); }
-        if (S.z <= p.z) passa(p);
+        for (const a of p.arcos) if (!a.foi && S.z <= a.z && S.portas[S.feitos] === p) { a.foi = 1; passa(p, a); }
       } else if (S.z < S.fimZ - 8) acaba(); // garantia: nunca passa do fim
     }
     S.portas.forEach((p, i) => p.arcos.forEach(a => {
@@ -259,7 +264,8 @@ if (Mundo) (() => {
       if (a.pega > 0) { a.pega = Math.max(0, a.pega - dt * 2.2); q.scale.setScalar(.74 * a.pega / (a.g.scale.x / S.r.raio)); q.position.set((S.x - a.g.position.x) / a.g.scale.x, (S.y - a.g.position.y) / a.g.scale.x, (S.z - 1 - a.g.position.z) / a.g.scale.x); }
       if (a.gira > 0) { a.gira = Math.max(0, a.gira - dt * 1.6); const k = 1 - a.gira; a.g.userData.corpo.rotation.z = k * 2; a.g.scale.setScalar(S.r.raio * (1 + k * 2.6)); }
       if (a.tremor > 0) { a.tremor = Math.max(0, a.tremor - dt); a.g.rotation.z = Math.sin(a.tremor * 26) * .16 * a.tremor; }
-      a.g.visible = i <= S.feitos + 1 && a.g.position.z < S.z + 10;
+      if (a.fecha > 0) { a.fecha -= dt * 3; a.g.scale.setScalar(S.r.raio * Math.max(.001, a.fecha)); if (a.fecha <= 0) a.fechou = 1; }
+      a.g.visible = i <= S.feitos + 1 && !a.fechou && a.g.position.z < S.z + 10;
     }));
     // corpo do avião
     S.amassa = Math.max(0, S.amassa - dt * .75);
@@ -285,12 +291,12 @@ if (Mundo) (() => {
     if (S.modo === 'voo' || S.modo === 'pausa') { const m = parado.matches ? 0 : 1; A.set(S.x * .82 - S.vx * .1 * m, S.y * .84 + 5 - S.vy * .07 * m - carona * 1.5, (pe ? 13 : 11) + S.energia * 7 * m - carona); B.set(S.x * .86 + S.vx * .16 * m, S.y * .88 + .9 + S.vy * .1 * m, -14); // atrasa na curva e olha para onde o avião vai
       if (S.noTubo > .01 && S.tuboCam) { // no tubo, a câmera entra atrás do avião e fica perto do meio
         const k = S.noTubo, t = S.tuboCam, [cx, cy] = Desafios.centro(t, z + 9.5), [px, py] = Desafios.centro(t, z), [fx, fy] = Desafios.centro(t, z - 14), m = (a, b) => a + (b - a) * k;
-        A.set(m(A.x, cx + (S.x - px) * .3), m(A.y, cy + 2.3 + (S.y - py) * .2), m(A.z, 9.5)); B.set(m(B.x, fx + (S.x - px) * .35), m(B.y, fy + (S.y - py) * .3), B.z);
+        A.set(m(A.x, pe ? cx * .25 + S.x * .75 : cx + (S.x - px) * .58), m(A.y, cy + 2.4 + (S.y - py) * .52), m(A.z, 9.5)); B.set(m(B.x, pe ? fx * .35 + S.x * .65 : fx + (S.x - px) * .6), m(B.y, fy + (S.y - py) * .55), B.z);
       }
     }
     else if (S.modo === 'fim') { const g = parado.matches ? 0 : Math.sin(S.t * .5) * .45; A.set(S.x + Math.sin(g) * 8, S.y + 1.7, -Math.cos(g) * (pe ? 11 : 8)); B.set(S.x, S.y - (pe ? 1 : 1.5), 0); }
-    else if (pe) { A.set(3.4, 10, -9.6); B.set(S.x - .2, 7.6, 0); }
-    else { A.set(4.4, 9.7, -6.6); B.set(S.x + 2.9, 7.9, 0); }
+    else if (pe) { A.set(3.4, 9.6, -9.6); B.set(S.x - .2, S.config ? 5.2 : 8, 0); }
+    else { A.set(4.4, 9.1, -6.6); B.set(S.x + 2.9, 8.5, 0); }
     // olho e alvo são relativos ao z do avião
     const q = S.modo === 'voo' ? 5 : 3;
     olho.x = perto(olho.x, A.x, q, dt); olho.y = perto(olho.y, A.y, q, dt); olho.z = perto(olho.z, A.z, q, dt);
@@ -303,7 +309,7 @@ if (Mundo) (() => {
   }
 
   // ---- manche nas telas: um botão começa. Sem botão ligado, segurar o manche para cima também ----
-  let armaPronto = false, segura = 0, deLado = 0, tinha = 0, mostrado = null;
+  let armaPronto = false, segura = 0, deLado = 0, deCima = 0, aoLado = 0, tinha = 0, mostrado = null;
   function mancheNasTelas(dt) {
     const ps = Manche.placas(), on = ps.length > 0; if (on !== mostrado) { mostrado = on; $('luz').classList.toggle('on', on); $('tmanche').textContent = on ? 'Ajustar o manche' : 'Ligar o manche'; }
     if (tinha && !on && S.modo === 'voo') pausa('O manche soltou. Confira o cabo.'); tinha = on;
@@ -312,10 +318,13 @@ if (Mundo) (() => {
     if (S.modo === 'fim' && S.fimT < 1.5) { armaPronto = false; return; } // dá tempo de ver as estrelas
     const b = Manche.botao(), [x, y] = Manche.cru();
     if (!armaPronto) { if (!b && !x && !y) armaPronto = true; segura = 0; return; }
-    if (S.modo === 'inicio') { const l = Math.abs(x) > .5 ? Math.sign(x) : 0; if (l && l !== deLado) escolhe(S.aviao + l); deLado = l; } // manche para os lados troca o avião
+    const l = Math.abs(x) > .5 ? Math.sign(x) : 0, c = Math.abs(y) > .5 ? Math.sign(y) : 0;
+    if (S.config) { muda(l !== deLado ? l : 0, c !== deCima ? c : 0); deLado = l; deCima = c; if (b) { config(false); $('bjoga').focus({preventScroll: true}); } return; }
+    deLado = l; deCima = c; aoLado = S.modo === 'inicio' && l && !c ? aoLado + dt : 0; if (aoLado > 1) { aoLado = 0; return config(true); } // segurar para o lado abre as configurações
     segura = Math.abs(y) > .5 && Math.abs(x) < .5 ? segura + dt : 0;
     if (b || segura > 1) { armaPronto = false; segura = 0; S.modo === 'pausa' ? volta() : decola(); }
   }
+  function muda(l, c) { if (l) escolhe(S.aviao + l); if (c) mudaRitmo(Object.keys(RITMOS)[Object.keys(RITMOS).indexOf(S.ritmo) + c]); }
   const GIRO = {cima: 0, 'a direita': 90, baixo: 180, 'a esquerda': 270};
   let ensinado = false;
   function telaManche() {
@@ -334,15 +343,18 @@ if (Mundo) (() => {
 
   // ---- botões da tela ----
   $('bjoga').onclick = $('bnovo').onclick = decola; $('binicio').onclick = $('bsai').onclick = inicio; $('bpausa').onclick = () => pausa(); $('bvolta').onclick = volta;
-  document.querySelectorAll('#ritmo button').forEach(b => b.onclick = () => { S.ritmo = b.dataset.r; try { localStorage.setItem('papelino.ritmo', S.ritmo); } catch {} telaInicio(); });
+  document.querySelectorAll('#ritmo button').forEach(b => b.onclick = () => mudaRitmo(b.dataset.r));
   document.querySelectorAll('#aviao button').forEach(b => b.onclick = () => escolhe(+b.dataset.a));
-  $('bsom').setAttribute('aria-pressed', Som.ligado); $('bsom').onclick = () => $('bsom').setAttribute('aria-pressed', Som.troca());
-  $('bcheia').hidden = !document.documentElement.requestFullscreen; $('bcheia').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
+  $('bconfig').onclick = () => config(true); $('bpronto').onclick = () => { config(false); $('bjoga').focus({preventScroll: true}); };
+  $('bsom').setAttribute('aria-pressed', Som.ligado); $('bsom').onclick = $('csom').onclick = () => { $('bsom').setAttribute('aria-pressed', Som.troca()); telaInicio(); };
+  document.addEventListener('fullscreenchange', telaInicio);
+  $('bcheia').hidden = $('ccheia').hidden = !document.documentElement.requestFullscreen; $('bcheia').onclick = $('ccheia').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
   const fechaManche = () => { if (Manche.ensinando) return Manche.cancela(); $('manche').hidden = true; armaPronto = false; $('bmanche').focus(); };
   $('bmanche').onclick = () => { ensinado = false; $('manche').hidden = false; telaManche(); $('bfecha').focus(); };
   $('bfecha').onclick = fechaManche; $('bensina').onclick = () => { Manche.comeca(); telaManche(); }; $('bpula').onclick = () => { Manche.pulaBotao(); ensinado = true; }; $('binverte').onclick = () => { Manche.viraVertical(); telaManche(); };
-  addEventListener('keydown', e => { if (e.repeat || (e.code !== 'Escape' && e.code !== 'KeyP')) return; if (!$('manche').hidden) fechaManche(); else S.modo === 'voo' ? pausa() : volta(); });
-  addEventListener('keydown', e => { if (S.modo === 'inicio' && $('manche').hidden && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) if (!e.repeat) escolhe(S.aviao + (e.code === 'ArrowRight' ? 1 : -1)); }); // setas também trocam o avião
+  addEventListener('keydown', e => { if (e.repeat || (e.code !== 'Escape' && e.code !== 'KeyP')) return; if (!$('manche').hidden) fechaManche(); else if (S.config) config(false); else S.modo === 'voo' ? pausa() : volta(); });
+  // Nas configurações, as setas e o manche trocam o avião (lados) e a velocidade (cima e baixo).
+  addEventListener('keydown', e => { const q = {ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1]}[e.code]; if (!q || !S.config || !$('manche').hidden) return; e.preventDefault(); if (!e.repeat) muda(...q); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { pausa(); Som.dorme(); } else Som.volta(); });
   addEventListener('pointerdown', () => Som.acorda()); addEventListener('keydown', () => Som.acorda());
 

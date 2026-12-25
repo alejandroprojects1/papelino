@@ -4,8 +4,8 @@ const Desafios = Mundo && (() => {
 
   // ---- tubos ----
   // O tubo é feito com 110 de comprimento e esticado depois. `centro` diz por onde passa o meio dele.
-  const RAIO = 6.4, NOMINAL = 110, VOLTAS = 32, FATIAS = 44;
-  const meio = u => { u = Math.max(0, Math.min(1, u)); const b = Math.min(1, u / .2, (1 - u) / .2), e = b * b * (3 - 2 * b); return [4.2 * e * Math.sin(DOIS * 2 * u), 9.2 - 1.2 * e * Math.sin(DOIS * 1.5 * u)]; };
+  const RAIO = 8.6, NOMINAL = 110, VOLTAS = 32, FATIAS = 44;
+  const meio = u => { u = Math.max(0, Math.min(1, u)); const b = Math.min(1, u / .2, (1 - u) / .2), e = b * b * (3 - 2 * b); return [3 * e * Math.sin(DOIS * 1.5 * u), 10.4 - .8 * e * Math.sin(DOIS * 1.5 * u)]; };
   const centro = (t, z) => { const [x, y] = meio((t.z - z) / t.L); return [x * t.lado, y]; };
   function casca({fora, dentro, furo, material}) {
     const P = [], N = [], C = [], Q = [], cor = new T.Color();
