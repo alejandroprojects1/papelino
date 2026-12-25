@@ -114,18 +114,6 @@ const Mundo = (() => {
   }
   function solta(g) { cena.remove(g); g.traverse(m => { if (m.isMesh && m.geometry === AURA) m.material.dispose(); }); }
 
-  // ---- ventilador ----
-  let moldeVento; // as malhas são feitas uma vez e reaproveitadas
-  function ventilador() {
-    const g = new T.Group(); if (moldeVento) { const h = moldeVento[1].clone(); g.add(moldeVento[0].clone(), h); g.userData.helice = h; cena.add(g); return g; }
-    const p = new Pecas(1).por(cil(3, 3.4, .8, 32), COR.branco, 0, .4).por(cil(.35, .45, 40, 14), COR.branco, 0, -19).por(bola(1.1), COR.branco, 0, 0, -.9);
-    for (const k of [1, 2, 3, 4]) p.por(new T.TorusGeometry(k, k === 4 ? .22 : .06, 8, 40), k === 4 ? COR.azul : COR.branco, 0, 0, 1.1);
-    for (let i = 0; i < 12; i++) p.por(cil(.05, .05, 4, 5), COR.branco, Math.cos(i * Math.PI / 6) * 2, Math.sin(i * Math.PI / 6) * 2, 1.1, 0, 0, i * Math.PI / 6 + Math.PI / 2);
-    p.g.splice(0, 1);
-    const h = new Pecas(1).por(cil(.7, .7, .7, 20), COR.verm, 0, 0, 0, Math.PI / 2); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; h.por(bola(1, 14), COR.amar, Math.cos(a) * 1.9, Math.sin(a) * 1.9, 0, .35, 0, a, [1.7, .85, .12]); }
-    const helice = h.malha(), grade = p.malha(); moldeVento = [grade, helice]; g.add(grade, helice); g.userData.helice = helice; cena.add(g); return g;
-  }
-
   // ---- ventoinha de computador, deitada na pista: sopra para cima ----
   let moldeSobe;
   function ventoinha() {
@@ -140,6 +128,18 @@ const Mundo = (() => {
     }
     const g = new T.Group(), [a, b, c] = moldeSobe.map(m => m.clone()); g.add(a, b, c); g.userData = {helice: b, coluna: c}; cena.add(g); return g;
   }
+  // ---- pilhas, todas em um desenho só ----
+  const energia = (() => {
+    const m = new Pecas(1).por(cil(.46, .46, 1.0, 18), 0xffc91f, 0, .22).por(cil(.47, .47, .52, 18), COR.grafite, 0, -.5).por(cil(.4, .46, .08, 18), COR.metal, 0, .76).por(cil(.17, .17, .2, 12), COR.metal, 0, .88).por(cil(.42, .42, .08, 18), COR.metal, 0, -.79);
+    for (const z of [-1, 1]) m.por(caixa(.34, .1, .06), COR.tinta, 0, .3, z * .45).por(caixa(.1, .34, .06), COR.tinta, 0, .3, z * .45); // o sinal de mais
+    m.por(new T.TorusGeometry(1.05, .075, 6, 30), COR.branco); const q = m.malha(), g = q.geometry, k = g.attributes.color, luz = g.attributes.normal;
+    for (let i = 0; i < k.count; i++) { const v = .86 + .14 * luz.getY(i) - .1 * luz.getX(i); k.setXYZ(i, k.getX(i) * v, k.getY(i) * v, k.getZ(i) * v); } // luz pintada: a pilha fica viva a qualquer hora do dia
+    const i = new T.InstancedMesh(g, new T.MeshBasicMaterial({vertexColors: true, fog: false}), 90); i.frustumCulled = i.visible = false; i.instanceMatrix.setUsage(T.DynamicDrawUsage); cena.add(i); return i;
+  })();
+  const girada = new T.Object3D();
+  function poePilha(i, x, y, z, a) { if (i > 89) return; girada.position.set(x, y, z); girada.rotation.set(0, Math.sin(a) * .7, .22); girada.scale.setScalar(1.3); girada.updateMatrix(); energia.setMatrixAt(i, girada.matrix); }
+  function mostraPilhas(n) { energia.count = Math.min(n, 90); energia.visible = n > 0; if (n) energia.instanceMatrix.needsUpdate = true; }
+
   // ---- obstáculo: a peça e uma sombra redonda no chão, que ajuda a ver a distância ----
   const REDONDA = new T.CircleGeometry(1, 24);
   function obstaculo(malha, raio) { const g = new T.Group(), s = new T.Mesh(REDONDA, sombraNave.material); s.rotation.x = -Math.PI / 2; s.scale.setScalar(raio); g.add(malha, s); g.userData = {malha, sombra: s}; cena.add(g); return g; }
@@ -243,7 +243,7 @@ const Mundo = (() => {
   }
   // Antes do primeiro voo, desenha uma vez tudo o que vai aparecer. Assim nada engasga no meio do jogo.
   function aquece(pecas) {
-    const g = TIPOS.map((t, i) => arco(t, 1, pecas[i])); pecas.slice(TIPOS.length).forEach(p => g[0].add(p)); g.push(ventilador(), ventoinha());
+    const g = TIPOS.map((t, i) => arco(t, 1, pecas[i])); pecas.slice(TIPOS.length).forEach(p => g[0].add(p)); g.push(ventoinha()); poePilha(0, 0, 8, -20, 0); mostraPilhas(1);
     const antes = []; cena.traverse(o => { antes.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
     r.compile(cena, camera); r.render(cena, camera); antes.forEach(([o, v, f]) => { o.visible = v; o.frustumCulled = f; }); g.forEach(solta);
   }
@@ -284,5 +284,5 @@ const Mundo = (() => {
     } else if (boas > 6 && nivel > 0 && voltas < 2) { voltas++; muda(nivel - 1); }
   }
 
-  return {T, COR, Pecas, caixa, cil, bola, giro, tela, TAMPA: TAMPALEVE, MAT: {PLASTICO, MADEIRA, FOLHAS, ALGODAO, METAL, PAPELAO, TECIDO, CARTOLINA}, comTextura, matPapel, aviaoGeo, sol, frente, abobada, brisa, pilha, rastro, aquece, TIPOS, cena, camera, render: () => r.render(cena, camera), arco, solta, ventilador, ventoinha, obstaculo, aviao, solto, andaBits, mede, tamanho, get nivel() { return nivel; }, info: r.info};
+  return {T, COR, Pecas, caixa, cil, bola, giro, tela, TAMPA: TAMPALEVE, MAT: {PLASTICO, MADEIRA, FOLHAS, ALGODAO, METAL, PAPELAO, TECIDO, CARTOLINA}, comTextura, matPapel, aviaoGeo, sol, frente, abobada, brisa, pilha, rastro, aquece, TIPOS, cena, camera, render: () => r.render(cena, camera), arco, solta, ventoinha, obstaculo, poePilha, mostraPilhas, aviao, solto, andaBits, mede, tamanho, get nivel() { return nivel; }, info: r.info};
 })();
