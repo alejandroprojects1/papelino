@@ -7,11 +7,11 @@ Um avião de papel voa pela mesa da escola. Cada arco tem um hardware dentro. A 
 - **Tempo da rodada:** `DURA`, no começo de `src/jogo.js` (90 segundos).
 - **O que aparece no voo:** `RITMOS`, logo abaixo. Em `plano`, cada letra diz o que vem antes de um par de arcos.
 - **Decolagem e pouso:** `ESPERA`, `CORRIDA`, `DESCE` e `FREIA`, também em `src/jogo.js`, em segundos.
-- **Tubos e chuva:** o desenho fica em `src/desafios.js`; `leva`, `linhas` e `molha`, em `RITMOS`, mudam a dificuldade.
+- **Tubos e chuva:** o desenho fica em `src/desafios.js`; `leva`, `tampas`, `linhas` e `molha`, em `RITMOS`, mudam a dificuldade.
 - **Arcos que se mexem:** `balanca`, em `RITMOS`. **Hora do dia:** `HORAS`, em `src/cenario.js`.
 - **Cenário:** `src/cenario.js`. As listas `CHAO` e `CEU` dizem o que fica onde.
 - **Peças de hardware:** `src/hardware.js`.
-- **Som:** `src/som.js`. Só efeitos, sem música: o vento e a voz de cada hardware nascem por código, sem arquivos de áudio.
+- **Som:** `src/som.js`. Só efeitos, sem música e sem voz: o vento e o som de cada hardware nascem por código, sem arquivos de áudio.
 - **Manche:** `src/manche.js`. Lê eixos, botões ou "hat" e guarda o que foi ensinado no navegador.
 
 Peças de terceiros, em `src/lib/`: three.js (licença MIT) e letra Gabarito (licença OFL).

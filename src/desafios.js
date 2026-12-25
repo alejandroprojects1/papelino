@@ -5,7 +5,7 @@ const Desafios = Mundo && (() => {
   // ---- tubos ----
   // O tubo é feito com 110 de comprimento e esticado depois. `centro` diz por onde passa o meio dele.
   const RAIO = 4.7, NOMINAL = 110, VOLTAS = 32, FATIAS = 44;
-  const meio = u => { u = Math.max(0, Math.min(1, u)); const e = Math.sin(Math.PI * u) ** 2; return [3.6 * e * Math.sin(Math.PI * 3 * u), 9 + 1.7 * e * Math.sin(DOIS * u) ** 2]; };
+  const meio = u => { u = Math.max(0, Math.min(1, u)); const b = Math.min(1, u / .2, (1 - u) / .2), e = b * b * (3 - 2 * b); return [4.2 * e * Math.sin(DOIS * 2 * u), 9 - 1.9 * e * Math.sin(DOIS * 1.5 * u)]; };
   const centro = (t, z) => { const [x, y] = meio((t.z - z) / t.L); return [x * t.lado, y]; };
   function casca({fora, dentro, furo, material}) {
     const P = [], N = [], C = [], Q = [], cor = new T.Color();
@@ -43,6 +43,20 @@ const Desafios = Mundo && (() => {
   // Os anéis acendem quando o avião passa.
   function acende(t, z) { for (let i = 0; i < FATIAS / 4; i++) { const d = t.z - (i * 4 + .5) / FATIAS * t.L - z, k = d > -4 ? Math.max(.25, 1 - Math.max(0, d) / 40) : 0; t.aneis.setColorAt(i, cor.setHex(t.luz).lerp(APAGADA, 1 - k)); } t.aneis.instanceColor.needsUpdate = true; }
 
+  // Tampa: fecha um lado do tubo e abre para a frente, presa na beirada. `corte`: até onde ela vai (0 = metade).
+  const tampas = {};
+  function tampa(corte) {
+    const R = RAIO - .04, alto = x => Math.sqrt(Math.max(0, R * R - x * x)), N = 11, larg = (R - corte) / N;
+    tampas[corte] ??= (() => {
+      const p = new Pecas(); for (let i = 0; i < N; i++) { const x = corte + larg * i, b = caixa(larg, 2, .24), q = b.attributes.position; for (let k = 0; k < q.count; k++) q.setY(k, Math.sign(q.getY(k)) * alto(x + larg / 2 + q.getX(k))); p.usa(MAT.CARTOLINA).por(b, i % 4 < 2 ? COR.verm : COR.branco, x + larg / 2); }
+      p.usa(MAT.PLASTICO).por(caixa(.34, alto(corte) * 2, .5), COR.amar, corte);
+      const g = T.mergeGeometries(p.g); g.translate(-R, 9, 0); assa(g); return g.translate(0, -9, 0);
+    })();
+    const g = new T.Group(), m = new T.Mesh(tampas[corte], basico); g.add(m); g.visible = false; cena.add(g);
+    // ang: de que lado fica a tampa. abre: 0 fechada, 1 encostada na parede.
+    return {g, poe(x, y, z, ang, abre) { g.position.set(x + Math.cos(ang) * R, y + Math.sin(ang) * R, z); g.rotation.z = ang; m.rotation.y = -1.6 * abre; m.scale.y = 1 - .55 * abre; }};
+  }
+
   // ---- chuva: tiras de papel caindo de uma nuvem com cara de brava ----
   const ALTO = 17, tempo = {value: 0};
   const gotas = (() => {
@@ -63,5 +77,5 @@ const Desafios = Mundo && (() => {
     n.position.y = ALTO + .6; n.scale.set(rx * .72, rx * .62, rx * .62); q.scale.set(rx, 1, rz); q.frustumCulled = false; p.rotation.x = -Math.PI / 2; p.scale.set(rx, rz, 1); p.position.y = .14; c.scale.set(rx, 1, rz); c.position.y = ALTO / 2;
     g.add(n, q, c, p); g.position.set(x, 0, z); g.userData = {cortina: c, nuvem: n}; cena.add(g); return g;
   }
-  return {tubo, centro, acende, chuvisco, RAIO, chove(t) { tempo.value = t * 1.5 % 1; }};
+  return {tubo, tampa, centro, acende, chuvisco, RAIO, chove(t) { tempo.value = t * 1.5 % 1; }};
 })();

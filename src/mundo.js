@@ -61,7 +61,6 @@ const Mundo = (() => {
     m.customProgramCacheKey = () => 'pecas' + contorno; return m;
   }
   const plast = comTextura(new T.MeshPhongMaterial({vertexColors: true, shininess: 55, specular: 0x4a4a4a, side: T.DoubleSide}), .5);
-  const caraMat = new T.MeshBasicMaterial({vertexColors: true, side: T.DoubleSide});
   const o3 = new T.Object3D(), cx = new T.Color();
   class Pecas {
     constructor(dens = .3) { this.g = []; this.dens = dens; this.mat = null; } // dens: quantas vezes a textura cabe em uma unidade
@@ -178,17 +177,9 @@ const Mundo = (() => {
   const matPapel = new T.MeshPhongMaterial({map: folha, vertexColors: true, flatShading: true, side: T.DoubleSide, shininess: 4, specular: 0x111111, emissive: 0x2a2c36});
   function aviao() {
     const {g, base} = aviaoGeo(), nave = new T.Group(), papel = new T.Mesh(g, matPapel.clone()); papel.frustumCulled = false; nave.add(papel);
-    const rosto = new T.Group(), olhos = [];
-    for (const l of [-1, 1]) {
-      const o = new T.Group(); o.position.set(l * .41, .5, -1.05); o.rotation.order = 'YXZ'; o.rotation.y = -l * .1;
-      const fundo = new Pecas(1).por(cil(.44, .44, .12, 32), COR.branco, 0, 0, 0, Math.PI / 2).por(new T.TorusGeometry(.44, .035, 8, 36), COR.tinta, 0, 0, -.05).malha(caraMat);
-      const pup = new Pecas(1).por(cil(.23, .23, .06, 24), COR.tinta, 0, 0, -.08, Math.PI / 2).por(cil(.075, .075, .03, 14), COR.branco, .08, .09, -.12, Math.PI / 2).malha();
-      o.add(fundo, pup); o.userData.pup = pup; rosto.add(o); olhos.push(o);
-    }
-    const boca = new Pecas(1).por(new T.TorusGeometry(.23, .05, 8, 22, Math.PI), COR.tinta, 0, 0, 0, 0, 0, Math.PI).malha(); boca.position.set(0, .3, -1.72); boca.rotation.x = .55; rosto.add(boca);
-    nave.add(rosto); cena.add(nave);
+    cena.add(nave);
     const pos = g.attributes.position, chao = (x, y, z) => Math.sin(x * 5.3 + z * 3.1) * Math.sin(z * 4.7 - x * 2.2) + .6 * Math.sin(x * 9.1 - z * 6.3);
-    return {nave, rosto, olhos, boca, papel: papel.material,
+    return {nave, papel: papel.material,
       // flexao: quanto as asas sobem. torcao: uma sobe mais que a outra. amassa: 0 liso, 1 bem amassado.
       dobra(flexao, torcao, amassa) {
         const a = pos.array;

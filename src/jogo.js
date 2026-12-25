@@ -10,10 +10,10 @@ if (Mundo) (() => {
   //   .  nada      s  ventoinha      v  ventilador      o  obstáculo      O  dois obstáculos      T  tubo      C  chuva
   const RITMOS = {
     // vel: velocidade. raio: buraco do arco. mexe: quanto os obstáculos andam. balanca: de qual arco em diante eles se mexem, e quanto.
-    // leva: quanto o tubo leva o avião pelas curvas (1 = sozinho). linhas: segundos entre as nuvens. molha: quanto cada nuvem molha.
-    calmo:  {vel: 13, raio: 3.4, plano: '..soTvsCovTs', mexe: 0, balanca: [6, .8], leva: .8, linhas: 2.6, molha: .36},
-    normal: {vel: 17, raio: 3, plano: '..soTvosCosTov', mexe: 1.5, balanca: [4, 1.3], leva: .45, linhas: 2.1, molha: .42},
-    rapido: {vel: 23, raio: 2.7, plano: '.osovTOsovCOoTvOsov', mexe: 2.4, balanca: [2, 1.8], leva: .32, linhas: 1.75, molha: .5}
+    // leva: quanto o tubo leva o avião pelas curvas (1 = sozinho). tampas: quantas há em cada tubo, até onde cada uma fecha (0 = metade) e quanto gira. linhas: segundos entre as nuvens. molha: quanto cada nuvem molha.
+    calmo:  {vel: 13, raio: 3.4, plano: '..soTvsCovTs', mexe: 0, balanca: [6, .8], leva: .6, tampas: [3, .3, 0], linhas: 2.6, molha: .36},
+    normal: {vel: 17, raio: 3, plano: '..soTvosCosTov', mexe: 1.5, balanca: [4, 1.3], leva: .3, tampas: [4, -.2, 0], linhas: 2.1, molha: .42},
+    rapido: {vel: 23, raio: 2.7, plano: '.osovTOsovCOoTvOsov', mexe: 2.4, balanca: [2, 1.8], leva: .1, tampas: [5, -.5, .45], linhas: 1.75, molha: .5}
   };
   const TUBO = 7, CHUVA = 13; // segundos de cada trecho especial
   // Decolagem: espera, corre na pista. Pouso: desce, freia, para. Tudo em segundos. CARONA: altura do avião em cima do carrinho.
@@ -34,14 +34,35 @@ if (Mundo) (() => {
   const H = Hardware.dados, no = h => (H[h].a === 'a' ? 'na ' : 'no ');
 
   const av = Mundo.aviao();
-  const S = {modo: 'inicio', ritmo: 'calmo', t: 0, x: 0, y: 8, z: 0, vx: 0, vy: 0, amassa: 0, tonto: 0, feliz: 0, pisca: 2, serie: 0, certos: 0, feitos: 0, portas: [], ventos: [], sobem: [], pedras: [], tubos: [], chuvas: [], fase: 'ar', saiT: 9, voado: 0, ajuste: 1, embalo: 0, noTubo: 0, molhado: 0, queda: 0, imune: 0, chuva: 0, arcoiris: 0, sopro: 0, eleva: 0, rola: 0, incl: 0, inclV: 0, nariz: 0, narizV: 0, sobe: false, pose: 1, fimT: 0, ex: 0, ey: 0, energia: 0, giro: 0, giroLado: 1, treme: 0, hora: 0, festa: 0, proxima: 0};
+  const S = {modo: 'inicio', ritmo: 'calmo', t: 0, x: 0, y: 8, z: 0, vx: 0, vy: 0, amassa: 0, tonto: 0, serie: 0, certos: 0, feitos: 0, portas: [], ventos: [], sobem: [], pedras: [], tubos: [], chuvas: [], fase: 'ar', saiT: 9, voado: 0, ajuste: 1, embalo: 0, noTubo: 0, molhado: 0, queda: 0, imune: 0, chuva: 0, arcoiris: 0, sopro: 0, eleva: 0, rola: 0, incl: 0, inclV: 0, nariz: 0, narizV: 0, sobe: false, pose: 1, fimT: 0, ex: 0, ey: 0, energia: 0, giro: 0, giroLado: 1, treme: 0, hora: 0, festa: 0, proxima: 0};
+  // Quem bate na tampa amassa e perde velocidade. Depois ela se abre, e o avião nunca fica preso.
+  function tampasDo(t, voo, dt) {
+    for (const q of t.tampas) {
+      const z = t.z - q.u * t.L, f = S.z - z; q.g.visible = t.g.visible && f < 130 && f > -14; if (!q.g.visible) continue;
+      const [cx, cy] = Desafios.centro(t, z), ang = q.ang + q.gira * Math.sin(S.t * 1.3 + q.u * 9), c = Math.cos(ang), s = Math.sin(ang);
+      if (voo && f < 34 && !S.avisou.tampa) { S.avisou.tampa = 1; dica('Passe pelo lado aberto!', 2.6); }
+      if (voo && !q.foi && f < .6) {
+        q.foi = 1;
+        if ((S.x - cx) * c + (S.y - cy) * s > q.corte - .35) {
+          t.bateu = (t.bateu || 0) + 1; t.raspas++; amassa(.7); S.vx = -c * 6; S.vy = -s * 6; vel *= .3; aviso('Bateu!');
+          if (!parado.matches) for (let i = 0; i < 12; i++) Mundo.solto(S.x + (Math.random() - .5) * 2, S.y + (Math.random() - .5) * 2, z, (Math.random() - .5) * 9, Math.random() * 6, -4, .9);
+        }
+      }
+      if (q.foi) q.abre = perto(q.abre, 1, 14, dt); q.poe(cx, cy, z, ang, q.abre);
+    }
+  }
   let vel = 13, carona = 0; // no início o avião só passeia
   try { const g = localStorage.getItem('papelino.ritmo'); if (RITMOS[g]) S.ritmo = g; } catch {}
 
   const PEDRAS = { // tam: tamanho do desenho. raio: tamanho para bater.
     balao: {nome: 'do balão', tam: .62, raio: 2.1, sombra: 2}, pipa: {nome: 'da pipa', tam: .85, raio: 1.9, sombra: 1.6}, lapisao: {nome: 'do lápis', tam: 2.1, raio: .7, sombra: 1.3, alto: 11.2}
   };
-  function limpa() { S.portas.forEach(p => p.arcos.forEach(a => Mundo.solta(a.g))); for (const l of [S.ventos, S.sobem, S.pedras]) l.forEach(v => Mundo.cena.remove(v.g)); S.portas = []; S.ventos = []; S.sobem = []; S.pedras = []; S.tubos.forEach(t => t.g.visible = false); S.chuvas.forEach(c => c.nuvens.forEach(n => Mundo.cena.remove(n.g))); S.tubos = []; S.chuvas = []; Cenario.pulaEm([]); }
+  // As tampas do tubo: cada uma fecha um lado diferente da anterior.
+  function poeTampas(r) {
+    const [n, corte, gira] = r.tampas; let lado = Math.random() * 4 | 0;
+    return Array.from({length: n}, (_, i) => { lado = r === RITMOS.calmo ? (lado + 2) % 4 & 2 : (lado + 1 + (Math.random() * 3 | 0)) % 4; return {...Desafios.tampa(corte), u: .17 + .73 * i / (n - 1), ang: lado * Math.PI / 2, corte, gira: gira * (i % 2 ? 1 : -1), abre: 0}; });
+  }
+  function limpa() { S.portas.forEach(p => p.arcos.forEach(a => Mundo.solta(a.g))); for (const l of [S.ventos, S.sobem, S.pedras]) l.forEach(v => Mundo.cena.remove(v.g)); S.portas = []; S.ventos = []; S.sobem = []; S.pedras = []; S.tubos.forEach(t => { t.g.visible = false; t.tampas.forEach(q => Mundo.cena.remove(q.g)); }); S.chuvas.forEach(c => c.nuvens.forEach(n => Mundo.cena.remove(n.g))); S.tubos = []; S.chuvas = []; Cenario.pulaEm([]); }
   function decola() {
     Som.acorda(); Som.clique(); limpa();
     const r = RITMOS[S.ritmo], plano = [...r.plano], n = plano.length, extra = q => (q === 'T' ? TUBO : q === 'C' ? CHUVA : 0) * r.vel;
@@ -64,7 +85,7 @@ if (Mundo) (() => {
         g.userData.malha.scale.setScalar(P.tam); S.pedras.push({g, tipo, lado, x: tipo === 'lapisao' ? lado * 5.4 : lado * (1.5 + Math.random() * 2.5), y: tipo === 'lapisao' ? 0 : 6.5 + Math.random() * 2.5, z: antes(k ? .62 : .45), fase: Math.random() * 6, bateu: 0});
       }
       const inicio = antes(.42) + extra(q);
-      if (q === 'T') S.tubos.push({...Desafios.tubo(tubos[S.tubos.length % 2], inicio, extra(q), Math.random() < .5 ? 1 : -1), raspas: 0, raspou: 0});
+      if (q === 'T') S.tubos.push({...Desafios.tubo(tubos[S.tubos.length % 2], inicio, extra(q), Math.random() < .5 ? 1 : -1), raspas: 0, raspou: 0, tampas: poeTampas(r)});
       if (q === 'C') {
         const c = {z: inicio, L: extra(q), nuvens: []}, pula = r.linhas * r.vel; let vao = Math.random() * 3 | 0, lado = Math.random() < .5 ? 1 : -1;
         for (let d = 14; d < c.L - 12; d += pula) {
@@ -86,7 +107,7 @@ if (Mundo) (() => {
     $('conta').innerHTML = `${S.certos}<small> / ${S.portas.length}</small>`; $('serie').textContent = S.serie > 1 ? S.serie + ' seguidos' : '';
     $('trilha').children[S.feitos]?.classList.add('vez');
   }
-  function pede() { const h = S.portas[S.feitos]?.alvo; $('alvo').innerHTML = h ? `Passe ${no(h)}<b>${H[h].nome}</b>` : ''; if (h) Som.fala(`Passe ${no(h)}${H[h].nome}`); }
+  function pede() { const h = S.portas[S.feitos]?.alvo; $('alvo').innerHTML = h ? `Passe ${no(h)}<b>${H[h].nome}</b>` : ''; }
   let ta, td, cheio = -1;
   function medidor(mostra) { const v = Math.round(lim(S.molhado, 0, 1) * 50); if (v !== cheio) { cheio = v; $('agua').querySelector('b').style.transform = `scaleX(${v / 50})`; $('agua').classList.toggle('muito', v > 30); } $('agua').classList.toggle('vem', !!mostra); }
   function aviso(t) { $('aviso').textContent = t; $('aviso').classList.add('vem'); clearTimeout(ta); ta = setTimeout(() => $('aviso').classList.remove('vem'), 1300); }
@@ -102,7 +123,7 @@ if (Mundo) (() => {
     const dentro = d < r * .97, bom = dentro && a.hw === p.alvo;
     p.arcos.forEach(q => { q.g.userData.aura.visible = false; if (!(bom && q === a)) q.some = .3; });
     if (bom) {
-      S.serie++; S.certos++; S.feliz = 1; S.energia = Math.min(.4, S.energia + .2); if (S.serie % 3 === 0 && !parado.matches) { S.giro = 1; S.giroLado = S.vx > 0 ? -1 : 1; Som.vira(-S.giroLado); } a.gira = 1; a.pega = 1; Som.arco(S.serie - 1, a.hw, a.x / 14);
+      S.serie++; S.certos++; S.energia = Math.min(.4, S.energia + .2); if (S.serie % 3 === 0 && !parado.matches) { S.giro = 1; S.giroLado = S.vx > 0 ? -1 : 1; Som.vira(-S.giroLado); } a.gira = 1; a.pega = 1; Som.arco(S.serie - 1, a.hw, a.x / 14);
       if (d < r * .28) Som.mosca();
       aviso(['Boa!', 'Isso!', 'Achou!'][i % 3]);
       if (!parado.matches) for (let k = 0; k < 22; k++) { const g = k / 22 * Math.PI * 2; Mundo.solto(a.x + Math.cos(g) * r, a.y + Math.sin(g) * r, p.z, Math.cos(g) * 4, Math.sin(g) * 4 + 2, -vel * .75, 1.1); }
@@ -120,13 +141,13 @@ if (Mundo) (() => {
     $('frev').textContent = rever.length ? 'Para rever: ' + rever.slice(0, 4).map(h => H[h].nome).join(', ') + (rever.length > 4 ? '...' : '') : '';
     S.festa = 2 + e * 2; S.proxima = .3; $('fim').hidden = false; $('bnovo').focus({preventScroll: true}); Som.fim(e); $('dica').classList.remove('vem');
   }
-  function inicio() { Som.cala(); limpa(); S.modo = 'inicio'; S.fase = 'ar'; corpo.classList.remove('joga', 'acabou'); $('fim').hidden = $('pausa').hidden = true; $('dica').classList.remove('vem'); $('aviso').classList.remove('vem'); armaPronto = false; telaInicio(); $('bjoga').focus({preventScroll: true}); }
+  function inicio() { limpa(); S.modo = 'inicio'; S.fase = 'ar'; corpo.classList.remove('joga', 'acabou'); $('fim').hidden = $('pausa').hidden = true; $('dica').classList.remove('vem'); $('aviso').classList.remove('vem'); armaPronto = false; telaInicio(); $('bjoga').focus({preventScroll: true}); }
   function telaInicio() {
     document.querySelectorAll('#ritmo button').forEach(b => b.setAttribute('aria-pressed', b.dataset.r === S.ritmo));
     let m = 0; try { m = +localStorage.getItem('papelino.melhor.' + S.ritmo) || 0; } catch {} $('rec').textContent = m ? `Recorde: ${m} de ${RITMOS[S.ritmo].plano.length} peças` : '';
   }
-  function pausa(t = '') { if (S.modo !== 'voo') return; S.modo = 'pausa'; Som.cala(); $('ptxt').textContent = t; $('pausa').hidden = false; armaPronto = false; $('bvolta').focus(); Som.voo(0); Som.chuva(0); }
-  function volta() { if (S.modo !== 'pausa') return; $('pausa').hidden = true; S.modo = 'voo'; pede(); document.activeElement?.blur?.(); Som.acorda(); }
+  function pausa(t = '') { if (S.modo !== 'voo') return; S.modo = 'pausa'; $('ptxt').textContent = t; $('pausa').hidden = false; armaPronto = false; $('bvolta').focus(); Som.voo(0); Som.chuva(0); }
+  function volta() { if (S.modo !== 'pausa') return; $('pausa').hidden = true; S.modo = 'voo'; document.activeElement?.blur?.(); Som.acorda(); }
 
   // ---- um passo do mundo ----
   function passo(dt) {
@@ -189,7 +210,7 @@ if (Mundo) (() => {
     let zona = 0, molhando = 0, pertoAgua = 0;
     for (const c of S.chuvas) {
       if (voo && S.z < c.z + 26 && S.z > c.z - c.L + 4) { zona = 1; if (!S.avisou.chuva) { S.avisou.chuva = 1; dica('Desvie da chuva!', 3.4); } }
-      if (voo && !c.passou && S.z < c.z - c.L + 4) { c.passou = 1; S.arcoiris = 1.6; pede(); if (!c.molhou) aviso('Sequinho!'); }
+      if (voo && !c.passou && S.z < c.z - c.L + 4) { c.passou = 1; S.arcoiris = 1.6; if (!c.molhou) aviso('Sequinho!'); }
       for (const n of c.nuvens) {
         const d = S.z - n.z; n.g.visible = d > -14 && d < 190; if (!n.g.visible) continue;
         n.g.userData.cortina.visible = d > 9; n.g.userData.nuvem.position.y = 17.6 + Math.sin(S.t * 1.6 + n.z) * .3;
@@ -230,14 +251,15 @@ if (Mundo) (() => {
     Cenario.carona(carona, S.x);
     // tubos: a boca puxa o avião para dentro, a parede segura, e o ar leva um pouco pelas curvas
     for (const t of S.tubos) {
-      const d = S.z - t.z; t.g.visible = d > -t.L - 16 && d < 200; if (!voo || d > 30 || d < -t.L) { if (voo && d < -t.L && !t.passou) { t.passou = 1; pede(); if (!t.raspas) { aviso('Nem raspou!'); S.energia = .4; } } continue; }
+      const d = S.z - t.z; t.g.visible = d > -t.L - 16 && d < 200; tampasDo(t, voo, dt); if (!voo || d > 30 || d < -t.L) { if (voo && d < -t.L && !t.passou) { t.passou = 1; if (!t.raspas) { aviso('Nem raspou!'); S.energia = .4; } } continue; }
       if (!S.avisou[t.nome]) { S.avisou[t.nome] = 1; dica(t.dica, 3); }
-      const [cx, cy] = Desafios.centro(t, S.z), [px, py] = Desafios.centro(t, S.z + vel * dt), folga = 3 + Math.max(0, d) * .3;
+      const [cx, cy] = Desafios.centro(t, S.z), [px, py] = Desafios.centro(t, S.z + vel * dt), folga = 3.2 + Math.max(0, d) * .3, foge = [(cx - px) / dt * (1 - S.r.leva), (cy - py) / dt * (1 - S.r.leva)];
       S.x += (cx - px) * S.r.leva; S.y += (cy - py) * S.r.leva;
       const dx = S.x - cx, dy = S.y - cy, q = Math.hypot(dx, dy) || 1; if (d > 0) { S.vx -= dx * 5 * dt; S.vy -= dy * 5 * dt; }
       if (q > folga) {
         const nx = dx / q, ny = dy / q, v = S.vx * nx + S.vy * ny; S.x = cx + nx * folga; S.y = cy + ny * folga; if (v > 0) { S.vx -= nx * v * 1.35; S.vy -= ny * v * 1.35; }
-        if (d < 0 && S.t - t.raspou > .5) { t.raspou = S.t; t.raspas++; S.treme = Math.max(S.treme, .35); S.amassa = Math.max(S.amassa, .3); S.energia = Math.min(S.energia, -.08); Som.raspa(nx); }
+        if (d < 0 && S.t - t.raspou > .9 && v + foge[0] * nx + foge[1] * ny > 3.2) { // só conta batida de verdade; encostar de leve não custa nada
+           t.raspou = S.t; t.raspas++; S.treme = Math.max(S.treme, .4); S.amassa = Math.max(S.amassa, .5); S.energia = Math.min(S.energia, -.16); Som.raspa(nx); }
       }
       if (d < 0) { Desafios.acende(t, S.z); if (!parado.matches && Math.random() < dt * 22) { const a = Math.random() * 7, [fx, fy] = Desafios.centro(t, S.z - 6); Mundo.solto(fx + Math.cos(a) * 3.6, fy + Math.sin(a) * 3.6, S.z + 5, 0, .8, -vel * 1.9, .9, .8); } } // pedacinhos de dados correndo
     }
@@ -271,7 +293,7 @@ if (Mundo) (() => {
       a.g.visible = i <= S.feitos + 1 && a.g.position.z < S.z + 10;
     }));
     // corpo do avião
-    S.amassa = Math.max(0, S.amassa - dt * .75); S.feliz = Math.max(0, S.feliz - dt * 1.4);
+    S.amassa = Math.max(0, S.amassa - dt * .75);
     S.rola = perto(S.rola, -(S.incl * .74 + S.vx / VLADO * .26), 16, dt); S.giro = Math.max(0, S.giro - dt * 1.3); S.treme = Math.max(0, S.treme - dt * 2.2);
     const parafuso = S.giro > 0 ? S.giroLado * Math.PI * 2 * (1 - S.giro) ** 2 * (1 + 2 * S.giro) : 0; // a cada três acertos seguidos, uma pirueta
     const n = av.nave; n.position.set(S.x, S.y + Math.sin(S.t * 2.3) * .1 * (1 - carona), S.z);
@@ -279,9 +301,6 @@ if (Mundo) (() => {
     n.rotation.set(S.pose * -.46 + .16 + S.nariz * .16 + (voo ? Math.atan2(S.vy, vel) * .5 : S.vy * .02) + Math.sin(S.t * 1.7) * .02, voo ? -Math.atan2(S.vx, vel) * .7 : -S.vx * .022, S.rola + parafuso + S.pose * .12 + Math.sin(S.t * 1.3) * .03 + (S.tonto > 0 ? Math.sin(S.t * 22) * .25 * S.tonto : 0), 'YXZ');
     av.dobra(.22 + Math.sin(S.t * 11) * .035 + S.vy * -.022 + Math.abs(S.vx) * .012 - S.molhado * .55, (S.vx - ax) / Math.max(dt, .001) * -.0058 + Math.sin(S.t * 8) * .02, S.amassa);
     av.papel.color.setRGB(1 - S.molhado * .42, 1 - S.molhado * .3, 1 - S.molhado * .08); // papel molhado escurece
-    S.pisca -= dt; if (S.pisca < -.13) S.pisca = 2 + Math.random() * 3;
-    av.olhos.forEach((o, i) => { o.rotation.x = 1.12 - S.pose * .5; o.scale.set(1 + S.feliz * .16, (S.pisca < 0 ? .12 : 1) * (S.amassa > .35 || S.molhado > .7 ? .55 + i * .5 : 1) + S.feliz * .16, 1); o.userData.pup.position.set(lim(S.vx * .016, -.14, .14), lim(S.vy * .014, -.12, .12), 0); });
-    av.boca.scale.set(1 + S.feliz * .4, S.amassa > .35 || S.molhado > .5 ? -.7 : 1 + S.feliz * .6, 1);
     Mundo.rastro(n, voo ? lim(Math.abs(S.incl) * 1.1 + Math.max(0, -S.vy) * .06 - .25 + (S.giro > 0 ? 1 : 0), 0, 1) : 0, dt);
     Mundo.brisa(S.x, S.y, S.z, voo && !parado.matches ? lim(S.energia * 5 - .15, 0, 1) * (1 - S.noTubo) : 0, dt);
     Mundo.andaBits(dt); foco(dt); Cenario.acompanha(S.z, S.t, cam.getWorldDirection(A).z > 0 ? 170 : 24);

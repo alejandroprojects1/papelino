@@ -4,7 +4,6 @@ const Som = (() => {
   let ctx, saida, efeitos, ar, agua, helice, ligado = true, ultimaVirada = 0;
   const B = {}, cordas = {};
   try { ligado = localStorage.getItem('papelino.som') !== 'nao'; } catch {}
-  try { speechSynthesis.getVoices(); } catch {} // o navegador só carrega as vozes depois do primeiro pedido
   const acaso = () => Math.random() * 2 - 1, hz = m => 440 * 2 ** ((m - 69) / 12);
 
   // ---- instrumentos ----
@@ -60,7 +59,7 @@ const Som = (() => {
   }
   const nota = (m, quando, vol) => pronto() && toca(corda(m), quando, vol);
 
-  // ---- cada hardware tem a sua voz ----
+  // ---- cada hardware tem o seu som ----
   const VOZ = {
     mouse() { for (const t of [0, .07, .2, .27]) toca(B.tecla, t, .7, {vel: t % .2 < .05 ? 1.5 : 1.9}); },
     teclado() { [0, .07, .13, .22, .28, .36].forEach((t, i) => toca(B.tecla, t, .65, {vel: .8 + i * 5 % 4 * .1})); },
@@ -78,24 +77,15 @@ const Som = (() => {
 
   return {
     acorda, get ligado() { return ligado; }, get contexto() { return ctx; }, get saida() { return saida; }, VOZ,
-    troca() { ligado = !ligado; try { localStorage.setItem('papelino.som', ligado ? 'sim' : 'nao'); } catch {} acorda(); if (!ligado) this.cala(); if (ctx) saida.gain.setTargetAtTime(ligado ? 1 : 0, ctx.currentTime, .02); return ligado; },
+    troca() { ligado = !ligado; try { localStorage.setItem('papelino.som', ligado ? 'sim' : 'nao'); } catch {} acorda(); if (ctx) saida.gain.setTargetAtTime(ligado ? 1 : 0, ctx.currentTime, .02); return ligado; },
     arco(serie, hw, lado = 0) { toca(B.sopro, 0, .4, {lado, vel: 1.2}); const i = Math.min(serie, 6), e = [72, 74, 76, 79, 81, 84, 86, 88]; nota(e[i], 0, .6); nota(e[i + 1], .08, .6); if (VOZ[hw]) setTimeout(VOZ[hw], 200); },
     mosca() { nota(91, .17, .4); },
     amassa(forca = 1, lado = 0) { if (!pronto()) return; toca(B.papel[Math.random() * 3 | 0], 0, .7 * forca, {lado, vel: .9 + Math.random() * .25}); toca(B.bumbo, 0, .6 * forca, {vel: 1.3}); nota(55, .1, .4); nota(51, .22, .4); },
     vira(lado) { if (!pronto() || ctx.currentTime - ultimaVirada < .32) return; ultimaVirada = ctx.currentTime; toca(B.dobra, 0, .7, {lado: lado * .5, vel: .9 + Math.random() * .3}); },
     decola() { if (pronto()) { toca(B.sopro, 0, .55, {vel: .55}); toca(B.dobra, .05, .6); } },
     pousa() { toca(B.bumbo, 0, .6, {vel: 1.5}); toca(B.dobra, .02, .8, {vel: .7}); toca(B.sopro, .05, .4, {vel: .7}); },
-    // Lê o pedido em voz alta com a voz do próprio aparelho, se houver uma em português.
-    fala(t) {
-      try {
-        speechSynthesis.cancel(); if (!ligado) return;
-        const v = speechSynthesis.getVoices().filter(v => v.localService && /^pt/i.test(v.lang)), voz = v.find(v => /br/i.test(v.lang)) || v[0]; if (!voz) return;
-        const f = new SpeechSynthesisUtterance(t); f.voice = voz; f.lang = voz.lang; speechSynthesis.speak(f);
-      } catch {}
-    },
     // Aba escondida: o vento e o eco também param.
     dorme() { if (ctx) ctx.suspend().catch(() => {}); }, volta() { if (ctx) acorda(); },
-    cala() { try { speechSynthesis.cancel(); } catch {} },
     clique() { if (pronto()) toca(B.tecla, 0, .7); },
     fim(n) { if (!pronto()) return; [60, 64, 67, 72].slice(0, n + 1).forEach((m, i) => { nota(m, i * .15, .6); nota(m + 12, i * .15 + .02, .35); }); [60, 64, 67, 72, 76].forEach((m, i) => nota(m, .15 * (n + 1) + .1 + i * .02, .4)); toca(B.bumbo, .15 * (n + 1) + .1, .7); },
     chuva(forca) { if (agua) agua.g.gain.setTargetAtTime(forca * .2, ctx.currentTime, .15); },
