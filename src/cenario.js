@@ -1,7 +1,7 @@
 // O cenário: um aeroporto de papel em cima da mesa, com hardware gigante no lugar dos prédios.
 // Para ficar leve, cada trecho do chão vira uma malha só, com luz e sombra já calculadas nas cores.
 const Cenario = Mundo && (() => {
-  const {T, COR, Pecas, caixa, cil, bola, giro, tela, cena, TAMPA, matPapel, aviaoGeo, comTextura, MAT, camera, pilha, sol: luzSol, frente: luzFrente, abobada} = Mundo, G = Math.PI / 2;
+  const {T, COR, Pecas, caixa, cil, bola, giro, tela, cena, TAMPA, aviaoGeo, comTextura, MAT, camera, pilha, sol: luzSol, frente: luzFrente, abobada} = Mundo, G = Math.PI / 2;
   const CINZA = 0x59616e, CLARO = 0xdfe5ea, basico = comTextura(new T.MeshBasicMaterial({vertexColors: true, side: T.DoubleSide}));
 
   // ---- luz pronta: a mesma conta das luzes da cena, feita uma vez só ----
@@ -37,26 +37,23 @@ const Cenario = Mundo && (() => {
     pote() { const p = new Pecas().por(giro([[.01, 0], [2.4, 0], [2.6, .2], [3.1, 6.2], [2.85, 6.2], [2.4, .5]], 28), COR.verde); [[0, 1.2, COR.amar], [1.2, -.7, COR.verm], [-1.2, -.5, COR.azul]].forEach(([x, z, c], i) => p.junto(lapis(c, 7), x, 1, z, 0, 1, (i - 1) * .13)); return p; },
     tampas() { const p = new Pecas(); ['azul', 'amar', 'verm', 'verde'].forEach((c, i) => p.por(TAMPA, COR[c], Math.sin(i * 2.1) * .3, 1.1 + i * 2.18, 0, 0, i, 0, 2.5)); return p; },
     // no céu
-    nuvem() { const p = new Pecas(); [[0, 0, 0, 2.6], [2.6, -.4, .3, 1.9], [-2.7, -.5, 0, 1.8], [1.1, 1.2, -.4, 1.7], [-1.2, .9, .4, 1.6], [4.3, -.9, 0, 1.1], [-4.2, -.9, 0, 1]].forEach(([x, y, z, r]) => p.por(bola(r, r > 2 ? 14 : 10), 0xffffff, x, y, z, 0, 0, 0, [1, .82, .8])); return p.por(cil(.03, .03, 46, 4), 0xffffff, 0, 24); },
+    nuvem() { const p = new Pecas().usa(MAT.CARTOLINA); [[0, 0, 0, 2.6], [2.6, -.4, .3, 1.9], [-2.7, -.5, 0, 1.8], [1.1, 1.2, -.4, 1.7], [-1.2, .9, .4, 1.6], [4.3, -.9, 0, 1.1], [-4.2, -.9, 0, 1]].forEach(([x, y, z, r]) => p.por(bola(r, r > 2 ? 12 : 9), 0xffffff, x, y, z, 0, 0, 0, [1, .82, .8])); for (const g of p.g) { const n = g.attributes.normal; for (let i = 0; i < n.count; i++) n.setXYZ(i, n.getX(i) * .5, n.getY(i) * .4 + .6, n.getZ(i) * .5 + .2); } return p; }, // luz suave: nuvem bem branca
     balao() { const p = new Pecas().usa(MAT.TECIDO); for (let i = 0; i < 10; i++) p.por(new T.SphereGeometry(3.4, 3, 14, i * Math.PI / 5, Math.PI / 5), [COR.verm, COR.branco][i % 2], 0, 0, 0, 0, 0, 0, [1, 1.12, 1]); p.usa(MAT.PAPELAO).por(cil(1.3, .8, 1.4, 20, true), COR.amar, 0, -4.1).usa(); for (const [x, z] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) p.por(cil(.04, .04, 1.7, 4), COR.tinta, x * .75, -5.2, z * .75); return p.por(TAMPA, COR.azul, 0, -6.4, 0, 0, 0, 0, 1.25); },
     pipa() { const p = new Pecas(), g = new T.CircleGeometry(2.6, 4); p.usa(MAT.CARTOLINA).por(g, COR.amar, 0, 0, 0, 0, 0, 0, [.8, 1.15, 1]).usa().por(caixa(.12, 5.9, .1), COR.pau).por(caixa(4.1, .12, .1), COR.pau).usa(MAT.CARTOLINA); for (let i = 0; i < 6; i++) p.por(caixa(.9, .4, .06), [COR.verm, COR.verde][i % 2], Math.sin(i) * .6, -3.8 - i * .95, 0, 0, 0, .4 * Math.cos(i)); return p; }
   };
   // Papel dobrado: cada linha é um triângulo.
   const dobradura = l => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(l.flat(2)), 3)); g.computeVertexNormals(); g.setIndex([...Array(g.attributes.position.count).keys()]); return g; };
   const estrela = (r, f = .45) => dobradura(Array.from({length: 10}, (_, i) => { const p = k => { const a = Math.PI / 2 + k * Math.PI / 5, q = k % 2 ? r * f : r; return [Math.cos(a) * q, Math.sin(a) * q, 0]; }; return [[0, 0, r * .2], p(i), p(i + 1)]; }));
-  const balao = (a, b) => () => { const p = new Pecas().usa(MAT.TECIDO); for (let i = 0; i < 10; i++) p.por(new T.SphereGeometry(3.4, 3, 10, i * Math.PI / 5, Math.PI / 5), i % 2 ? b : a, 0, 0, 0, 0, 0, 0, [1, 1.12, 1]); return p.usa(MAT.PAPELAO).por(cil(1.3, .8, 1.4, 14, true), COR.amar, 0, -4.1).usa().por(TAMPA, COR.verm, 0, -6.2, 0, 0, 0, 0, 1.25); };
   const ipe = cor => () => { const p = new Pecas().usa(MAT.MADEIRA).por(cil(.22, .4, 3.6, 6), 0x9a5f34, 0, 1.8).por(cil(.12, .2, 1.8, 5), 0x9a5f34, .6, 3.2, 0, 0, 0, -.7).usa(MAT.ALGODAO); for (const [x, y, z, r] of [[0, 5, 0, 1.9], [1.5, 4.3, .3, 1.25], [-1.4, 4.2, -.2, 1.35], [.3, 6.4, .1, 1.15]]) p.por(bola(r, 9), cor, x, y, z, 0, 0, 0, [1, .86, 1]); return p; };
   const led = cor => () => new Pecas().por(cil(.07, .07, 4.2, 5), COR.metal, -.26, 2.1).por(cil(.07, .07, 3.9, 5), COR.metal, .26, 1.95).por(cil(.86, .86, .24, 14), cor, 0, 4.2).por(cil(.7, .7, 1, 14, true), cor, 0, 4.8).por(new T.SphereGeometry(.7, 14, 5, 0, Math.PI * 2, 0, G), cor, 0, 5.3).por(caixa(.22, .5, .05), COR.branco, -.34, 5, .62, 0, -.5);
   const flor = cor => () => { const p = new Pecas().por(cil(.09, .11, 2.6, 5), COR.verde, 0, 1.3).usa(MAT.CARTOLINA).por(new T.CircleGeometry(.6, 6), 0x2fa564, .5, 1, 0, -.5, 0, .5, [1, .45, 1]); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; p.por(new T.CircleGeometry(.56, 7), cor, Math.cos(a) * .66, 2.8 + Math.sin(a) * .66, .1 * (i % 2), -.18); } return p.por(bola(.42, 8), cor === COR.amar ? COR.laranja : COR.amar, 0, 2.8, .16, 0, 0, 0, [1, 1, .5]); };
   Object.assign(P, {
-    balaoAzul: balao(COR.azul, COR.amar), balaoRoxo: balao(COR.roxo, 0xffb3c8), ipeAmarelo: ipe(0xffc928), ipeRosa: ipe(0xf57fae), ipeRoxo: ipe(0x9a6bf0), arvore: ipe(0x2fa564),
+    ipeAmarelo: ipe(0xffc928), ipeRosa: ipe(0xf57fae), ipeRoxo: ipe(0x9a6bf0), arvore: ipe(0x2fa564),
     ledVerm: led(0xff4a3d), ledVerde: led(0x35d07a), ledAzul: led(0x4d9dff), ledAmar: led(0xffcf33), florRosa: flor(0xff7fa8), florAmar: flor(COR.amar), florBranca: flor(COR.branco), florAzul: flor(0x5aa2ff),
     pinheiro() { const p = new Pecas().usa(MAT.MADEIRA).por(cil(.3, .36, 1.4, 6), 0x9a5f34, 0, .7).usa(MAT.CARTOLINA); [[2.1, 2.6, 0x1d8a55], [1.65, 2.4, 0x27a064], [1.15, 2.1, 0x3dbb79]].forEach(([r, h, c], i) => p.por(cil(.02, r, h, 7), c, 0, 2.4 + i * 1.5, 0, 0, i * .4)); return p.por(estrela(.5), COR.amar, 0, 6.9); },
     capacitor: () => new Pecas().usa(MAT.PLASTICO).por(cil(1, 1, 3, 16), 0x27408f, 0, 1.6).por(cil(1.01, 1.01, 2.6, 5, true), COR.branco, 0, 1.6, 0, 0, 0, 0, [.35, 1, 1]).usa(MAT.METAL).por(cil(.9, .98, .16, 16), COR.metal, 0, 3.16).por(caixa(1.3, .03, .1), 0x8a93a0, 0, 3.25).por(caixa(.1, .03, 1.3), 0x8a93a0, 0, 3.25),
     barco() { const a = [-2.6, 1.2, 0], b = [2.6, 1.2, 0], c = [-1.4, 0, 0], d = [1.4, 0, 0], f = z => [[a, [0, 1, z], c], [c, [0, 1, z], d], [d, [0, 1, z], b]], v = z => [[[-1.3, .9, z * .2], [1.3, .9, z * .2], [0, 3, 0]]]; return new Pecas().usa(MAT.FOLHAS).por(dobradura([...f(1), ...f(-1)]), COR.papel).por(dobradura([...v(1), ...v(-1)]), COR.papel).usa(MAT.CARTOLINA).por(dobradura([[[0, 3, 0], [0, 3.9, 0], [1, 3.45, 0]]]), COR.verm); },
-    farol() { const p = new Pecas().usa(MAT.PAPELAO).por(cil(6, 7.5, 1.2, 14), 0xf0d59a, 0, 0).usa(MAT.CARTOLINA); for (let i = 0; i < 5; i++) p.por(cil(1.9 - i * .2, 2.1 - i * .2, 2.4, 14), i % 2 ? COR.branco : COR.verm, 0, 1.8 + i * 2.4); return p.usa().por(TAMPA, COR.azul, 0, 13, 0, 0, 0, 0, 1.7).por(cil(.9, .9, 1.7, 10), 0xfff0a0, 0, 14).por(cil(.05, 1.5, 1.3, 10), COR.verm, 0, 15.5); },
-    zepelim() { const p = new Pecas().usa(MAT.TECIDO); for (let i = 0; i < 8; i++) p.por(new T.SphereGeometry(2.6, 3, 12, i * Math.PI / 4, Math.PI / 4), i % 2 ? COR.branco : COR.laranja, 0, 0, 0, 0, 0, G, [1, 2.5, 1]); p.usa(MAT.CARTOLINA); for (let i = 0; i < 4; i++) p.por(caixa(2.2, 2.4, .12), COR.azul, 5.6, Math.cos(i * G) * 1.7, Math.sin(i * G) * 1.7, i * G); return p.usa(MAT.PAPELAO).por(caixa(3, .9, 1.2), COR.amar, -.4, -3).usa().por(cil(.03, .03, 40, 4), 0xffffff, 0, 22); },
-    estrela: () => new Pecas().usa(MAT.CARTOLINA).por(estrela(1.5), COR.amar, 0, 0, 0, 0, 0, .1).por(estrela(.8), 0xffffff, 1.9, -1.9, .3, 0, 0, -.2).usa().por(cil(.03, .03, 40, 4), 0xffffff, 0, 21).por(cil(.02, .02, 42, 4), 0xffffff, 1.9, 20)
+    farol() { const p = new Pecas().usa(MAT.PAPELAO).por(cil(6, 7.5, 1.2, 14), 0xf0d59a, 0, 0).usa(MAT.CARTOLINA); for (let i = 0; i < 5; i++) p.por(cil(1.9 - i * .2, 2.1 - i * .2, 2.4, 14), i % 2 ? COR.branco : COR.verm, 0, 1.8 + i * 2.4); return p.usa().por(TAMPA, COR.azul, 0, 13, 0, 0, 0, 0, 1.7).por(cil(.9, .9, 1.7, 10), 0xfff0a0, 0, 14).por(cil(.05, 1.5, 1.3, 10), COR.verm, 0, 15.5); }
   });
   function aviaozinho() { const g = aviaoGeo(0).g; g.deleteAttribute('uv'); g.computeVertexNormals(); g.setIndex([...Array(g.attributes.position.count).keys()]); g.setAttribute('grao', new T.BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(5), 3)); const p = new Pecas(); p.g.push(g); return p; }
 
@@ -66,18 +63,25 @@ const Cenario = Mundo && (() => {
     [['som', 24, 12, 6, -.4], ['hangar', -24, 24, 1, .5], ['heliponto', 22, 38, 5, .3], ['impressora', -27, 52, 6, .5], ['pote', 36, 60, 1.1, 0], ['tampas', -18, 70, .8, 0], ['roteador', 20, 72, 4, -.4]],
     [['gabinete', 24, 10, 7, -.35], ['gabinete', 33, 16, 9, -.5], ['microfone', -22, 18, 6, .2], ['notebook', -26, 42, 6.5, .5], ['biruta', 15, 40, .8, 0], ['fone', 26, 54, 6, -.4], ['teclado', 24, 72, 5, -.3], ['pote', -36, 68, 1.2, 0]],
     [['webcam', -21, 12, 4.6, .4], ['hangar', 25, 22, 1, -.5], ['som', -26, 34, 7, .45], ['mouse', -19, 52, 3.6, -.4], ['monitor', -28, 70, 7, .5], ['livros', 23, 50, 1.1, -.2], ['torre', 27, 72, .9, 0]]
-  ], CEU = [
-    [['nuvem', -30, 24, 30, 1.2], ['nuvem', 40, 28, 62, 1.6], ['balao', 26, 21, 42, 1], ['nuvem', 17, 23, 6, .7], ['estrela', -15, 24, 58, 1], ['zepelim', -44, 27, 72, 1.1]],
-    [['nuvem', 32, 25, 20, 1.3], ['nuvem', -46, 30, 50, 1.8], ['pipa', -22, 20, 66, 1], ['balaoAzul', 25, 20, 58, 1], ['estrela', 16, 25, 34, 1.1], ['balaoRoxo', 48, 25, 8, .9]],
-    [['nuvem', -26, 25, 14, 1.1], ['nuvem', 46, 27, 44, 1.5], ['balaoRoxo', -27, 20, 56, 1.1], ['estrela', 15, 24, 70, 1]],
-    [['nuvem', 28, 24, 12, 1], ['nuvem', -40, 27, 40, 1.6], ['pipa', 21, 21, 40, .9], ['nuvem', -18, 24, 70, .8], ['balaoAzul', -36, 22, 20, 1], ['zepelim', 46, 28, 60, 1], ['estrela', -14, 24, 44, .9]]
+  ], CEU = [ // poucas nuvens, altas e dos lados: o meio do céu fica livre
+    [['nuvem', -34, 27, 30, 1.3], ['nuvem', 46, 31, 66, 1.7]],
+    [['nuvem', 36, 28, 34, 1.4]],
+    [['nuvem', -44, 31, 22, 1.7], ['nuvem', 30, 26, 62, 1.1]],
+    [['nuvem', -30, 28, 48, 1.3]]
   ];
   const feitas = {}, caixaDe = p => { let m = 1e9; for (const g of p.g) { g.computeBoundingBox(); m = Math.min(m, g.boundingBox.min.y); } return m; };
   const peca = n => (feitas[n] ||= P[n]()), malhas = {}, malha = n => (malhas[n] ||= peca(n).malha()).clone();
   let rampas = []; // onde há ventoinha na pista: o carrinho passa voando por cima
   // Os trechos dividem o mesmo material: cada um custa dois desenhos por quadro.
   const matSombra = new T.MeshBasicMaterial({color: 0x23894f, side: T.DoubleSide});
-  const LEDS = ['ledVerm', 'ledAmar', 'ledVerde', 'ledAzul'], CATA = [14.4, 54.4]; let semente = 11; const sorte = () => (semente = semente * 16807 % 2147483647) / 2147483647; // sempre o mesmo jardim
+  const LEDS = ['ledVerm', 'ledAmar', 'ledVerde', 'ledAzul']; let semente = 11; const sorte = () => (semente = semente * 16807 % 2147483647) / 2147483647; // sempre o mesmo jardim
+  // Cada trecho guarda os triângulos em ordem, do mais perto ao mais longe. Assim dá para desenhar só uma parte dele.
+  const FATIAS = 20, PASSO = TRECHO / FATIAS;
+  function fatia(g) {
+    const a = g.index.array, z = g.attributes.position, l = Array.from({length: FATIAS}, () => []);
+    for (let i = 0; i < a.length; i += 3) { const m = -(z.getZ(a[i]) + z.getZ(a[i + 1]) + z.getZ(a[i + 2])) / 3; l[Math.max(0, Math.min(FATIAS - 1, m / PASSO | 0))].push(a[i], a[i + 1], a[i + 2]); }
+    const conta = [0]; l.forEach(q => conta.push(conta.at(-1) + q.length)); g.setIndex(l.flat()); g.userData.conta = conta; return g;
+  }
   const trechos = CHAO.map((lista, k) => {
     const chao = new Pecas(), g = new T.Group();
     for (const [n, x, z, s, ry] of lista) chao.junto(peca(n), x, -caixaDe(peca(n)) * s, -z, 0, s, 0, ry);
@@ -86,20 +90,15 @@ const Cenario = Mundo && (() => {
     const ocupado = lista.map(([, x, z, s]) => [x, z, 5 + Math.min(4, s * .5)]), vagas = (n, nomes, x0, x1, folga, t0, t1) => {
       for (let i = 0, v = 0; i < n && v < 300; v++) { const x = (sorte() < .5 ? -1 : 1) * (x0 + sorte() * (x1 - x0)), z = 2 + sorte() * (TRECHO - 4), nome = nomes[sorte() * nomes.length | 0]; if (ocupado.some(([a, b, r]) => Math.hypot(a - x, b - z) < r + folga)) continue; ocupado.push([x, z, folga]); chao.junto(peca(nome), x, 0, -z, 0, t0 + sorte() * (t1 - t0), 0, sorte() - .5); i++; }
     };
-    vagas(6, ['ipeAmarelo', 'ipeRosa', 'ipeRoxo', 'arvore'], 28, 57, 3, 1, 1.6); vagas(6, ['pinheiro'], 24, 59, 2.4, .9, 1.5); vagas(2, ['capacitor'], 17, 34, 1.6, .8, 1.2); vagas(9, ['florRosa', 'florAmar', 'florBranca', 'florAzul'], 15.5, 30, 1, .7, 1.2);
-    // Bandeirinhas de um lado ao outro da pista, bem acima do voo.
-    for (const l of [-1, 1]) chao.junto(lapis(l < 0 ? COR.azul : COR.verm, 22), l * 15.6, 0, -30);
-    ceu.usa(MAT.CARTOLINA); const varal = x => 23.4 - 2.6 * (1 - (x / 15.6) ** 2);
-    for (let i = 0; i < 18; i++) { const x = -14.9 + i * 1.753; ceu.por(dobradura([[[-.72, 0, 0], [0, -1.7, 0], [.72, 0, 0]]]), [COR.verm, COR.amar, COR.verde, COR.branco, COR.azul, COR.rosa][i % 6], x, varal(x), -30, .12, 0, (varal(x + .5) - varal(x - .5)) * .9).por(caixa(1.8, .07, .07), COR.branco, x, varal(x), -30, 0, 0, varal(x + .5) - varal(x - .5)); }
-    ceu.usa(); for (let i = 0; i < 4; i++) for (const l of [-1, 1]) chao.junto(peca(LEDS[(i + (l > 0 ? 2 : 0)) % 4]), l * 14.4, 0, -i * 20 - 4.4);
-    for (const l of [-1, 1]) for (const z of CATA) ceu.por(cil(.09, .12, 4.6, 6), COR.branco, l * 14.6, 2.3, -z);
-    for (const l of [-1, 1]) ceu.junto(peca('barco'), l * (76 + sorte() * 20), -.5, -12 - sorte() * 56, 0, 2 + sorte() * 1.4, 0, sorte() * 2 - 1); if (k % 2) ceu.junto(peca('farol'), k === 1 ? -84 : 86, -.4, -44, 0, 1.25);
+    vagas(5, ['ipeAmarelo', 'ipeRosa', 'ipeRoxo', 'arvore'], 28, 57, 3, 1, 1.6); vagas(4, ['pinheiro'], 24, 59, 2.4, .9, 1.5); vagas(1, ['capacitor'], 17, 34, 1.6, .8, 1.2); vagas(5, ['florRosa', 'florAmar', 'florBranca', 'florAzul'], 15.5, 30, 1, .7, 1.2);
+    for (let i = 0; i < 2; i++) for (const l of [-1, 1]) chao.junto(peca(LEDS[i + (l > 0 ? 2 : 0)]), l * 14.4, 0, -i * 40 - 4.4);
+    ceu.junto(peca('barco'), (k % 2 ? 1 : -1) * (76 + sorte() * 20), -.5, -12 - sorte() * 56, 0, 2 + sorte() * 1.4, 0, sorte() * 2 - 1); if (k % 2) ceu.junto(peca('farol'), k === 1 ? -84 : 86, -.4, -44, 0, 1.25);
     const base = T.mergeGeometries(chao.g), sombra = base.clone(); for (const a of ['normal', 'color', 'grao']) sombra.deleteAttribute(a);
     const q = sombra.attributes.position; for (let i = 0; i < q.count; i++) { const y = q.getY(i); q.setXYZ(i, q.getX(i) + y * .3, .05, q.getZ(i) - y * .08); }
     const lado = sombra.index.array, luz = []; for (let i = 0; i < lado.length; i += 3) { const [a, b, d] = [lado[i], lado[i + 1], lado[i + 2]], ax = q.getX(a), az = q.getZ(a); if ((q.getZ(b) - az) * (q.getX(d) - ax) - (q.getX(b) - ax) * (q.getZ(d) - az) > .002) luz.push(a, b, d); } sombra.setIndex(luz); // só o lado que recebe luz faz sombra: metade do desenho, mesma forma
     for (let i = 0; i < 8; i++) for (const l of [-1, 1]) ceu.por(cil(.5, .62, .5, 12), l < 0 ? COR.verm : COR.amar, l * 9.3, .25, -i * 10 - 5); // luzes da pista
     for (const [n, x, y, z, s] of CEU[k]) ceu.junto(peca(n), x, y, -z, 0, s);
-    g.add(new T.Mesh(assa(T.mergeGeometries([base, ...ceu.g])), basico), new T.Mesh(sombra, matSombra));
+    g.add(new T.Mesh(fatia(assa(T.mergeGeometries([base, ...ceu.g]))), basico), new T.Mesh(fatia(sombra), matSombra)); g.children.forEach(m => m.frustumCulled = false);
     cena.add(g); return g;
   });
 
@@ -162,52 +161,43 @@ const Cenario = Mundo && (() => {
   const espuma = tela(256, 512, (c, w, h) => { for (const [cor, d, a] of [['#cfe2ff88', 96, 26], ['#7fb0ffcc', 56, 20], ['#ffffff', 34, 20]]) { c.fillStyle = cor; c.beginPath(); c.moveTo(0, 0); for (let y = 0; y <= h; y += 4) c.lineTo(d + 40 + Math.abs(Math.sin(y / h * Math.PI * 4 + d)) * a * 2, y); c.lineTo(0, h); c.fill(); } }, true);
   (() => { const f = l => { const g = new T.PlaneGeometry(12, 640); if (l < 0) { const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setX(i, 1 - u.getX(i)); } return g.translate(l * 68.4, 0, 0); }; espuma.repeat.set(1, 32); const m = new T.Mesh(T.mergeGeometries([f(1), f(-1)]), new T.MeshBasicMaterial({map: espuma, transparent: true, depthWrite: false})); m.rotation.x = -G; m.position.y = -.24; m.userData = {tex: espuma, nota: 20}; cena.add(m); pisos.push(m); })();
 
-  // ---- céu de aquarela e, no horizonte, uma cidade de hardware em camadas de papel ----
+  // ---- céu limpo, em degradê, e colinas claras no horizonte ----
   const DENTRO = 1; // desenha o lado de dentro (BackSide do three.js)
-  // A pintura guarda só as pinceladas, em cinza. As cores vêm da hora do dia.
+  // As cores vêm da hora do dia. Sem imagem: pesa quase nada.
   const dia = {topo: {value: new T.Color()}, meio: {value: new T.Color()}, base: {value: new T.Color()}};
-  const ceu = new T.Mesh(new T.SphereGeometry(292, 36, 14, 0, Math.PI * 2, 0, Math.PI * .54), new T.MeshBasicMaterial({side: DENTRO, fog: false, map: tela(1024, 512, (c, w, h) => {
-    c.fillStyle = '#bcbcbc'; c.fillRect(0, 0, w, h);
-    for (let i = 0; i < 70; i++) { const x = Math.random() * w, y = 60 + Math.random() * h * .72, l = 90 + Math.random() * 190, a = 9 + Math.random() * 26; for (const dx of [-w, 0, w]) { c.save(); c.translate(x + dx, y); c.scale(1, a / l); const m = c.createRadialGradient(0, 0, l * .3, 0, 0, l), k = i % 3 ? '255,255,255' : '96,96,110'; m.addColorStop(0, `rgba(${k},.13)`); m.addColorStop(.85, `rgba(${k},.17)`); m.addColorStop(1, `rgba(${k},0)`); c.fillStyle = m; c.fillRect(-l, -l, l * 2, l * 2); c.restore(); } } // pinceladas, mais fortes na borda, como tinta que secou
-    for (let i = 0; i < 9000; i++) { c.fillStyle = i % 2 ? '#ffffff16' : '#50505a14'; c.fillRect(Math.random() * w, Math.random() * h * .9, 1 + Math.random() * 3, 1); }
-  }, true)})); ceu.material.map.repeat.x = 3; ceu.renderOrder = 9; cena.add(ceu);
+  const ceu = new T.Mesh(new T.SphereGeometry(292, 24, 10, 0, Math.PI * 2, 0, Math.PI * .54), new T.MeshBasicMaterial({side: DENTRO, fog: false, dithering: true})); ceu.renderOrder = 9; cena.add(ceu);
   ceu.material.onBeforeCompile = s => {
     Object.assign(s.uniforms, dia);
-    s.fragmentShader = 'uniform vec3 topo, meio, base;\n' + s.fragmentShader.replace('#include <map_fragment>', 'float alto = vMapUv.y; diffuseColor.rgb = mix(base, mix(meio, topo, smoothstep(.3, .85, alto)), smoothstep(.09, .36, alto)) * mix(1., texture2D(map, vMapUv).r * 2., smoothstep(.08, .16, alto));');
+    s.vertexShader = 'varying float alto;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n alto = uv.y;');
+    s.fragmentShader = 'uniform vec3 topo, meio, base; varying float alto;\n' + s.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb = mix(base, mix(meio, topo, smoothstep(.22, .75, alto)), smoothstep(.08, .27, alto));');
   };
   // Sol de papel: desce durante o voo.
   const sol = new T.Mesh(new T.PlaneGeometry(86, 86), new T.MeshBasicMaterial({transparent: true, depthWrite: false, fog: false, map: tela(256, 256, c => {
     c.translate(128, 128); const g = c.createRadialGradient(0, 0, 30, 0, 0, 128); g.addColorStop(0, '#fff6d8aa'); g.addColorStop(1, '#fff6d800'); c.fillStyle = g; c.fillRect(-128, -128, 256, 256);
     for (const [cor, r1, r2, d] of [['#ffdf8c', 84, 62, 3], ['#fff0b8', 60, 60, 0]]) { c.save(); c.translate(d, d); c.shadowColor = '#c0702a55'; c.shadowBlur = 5; c.fillStyle = cor; c.beginPath(); for (let i = 0; i <= 64; i++) { const a = i / 64 * Math.PI * 2, q = r1 === r2 ? r1 : i % 4 < 2 ? r1 : r2; c.lineTo(Math.cos(a) * q, Math.sin(a) * q); } c.fill(); c.restore(); }
   })})); sol.renderOrder = 1; cena.add(sol);
-  const cidade = tela(2048, 224, (c, w, h) => {
-    c.translate(0, -32); h = 256; // o alto da folha ficava vazio
-    let semente = 7; const s = () => (semente = semente * 16807 % 2147483647) / 2147483647;
-    const camada = (cor, luz, base, alt, passo, pecas) => {
-      c.save(); c.shadowColor = '#2c449c66'; c.shadowBlur = 7; c.shadowOffsetY = -2; c.fillStyle = cor; c.beginPath(); c.moveTo(0, h); for (let x = 0; x <= w; x += 8) { const a = x / w * Math.PI * 2; c.lineTo(x, base - Math.abs(Math.sin(a * passo) * .6 + Math.sin(a * (passo + 3) + 1) * .4) * alt); } c.lineTo(w, h); c.fill(); c.restore();
-      for (let x = 40; x < w - 90; x += pecas + s() * pecas) { const l = 26 + s() * 34, a = 40 + s() * alt * 1.5, y = base - a; c.fillStyle = cor; c.fillRect(x, y, l, a + 30); c.fillStyle = luz; c.fillRect(x, y, 2, a + 20); c.fillRect(x, y, l, 2);
-        const t = s() * 3 | 0; if (t === 0) for (let k = 0; k < 4; k++) c.fillRect(x + 7, y + 10 + k * 7, l - 14, 2); else if (t === 1) { c.beginPath(); c.arc(x + l / 2, y + 18, l * .22, 0, 7); c.fill(); } else { c.fillRect(x + 6, y + 8, l - 12, 16); c.fillStyle = cor; c.fillRect(x + l / 2 - 1.5, y - 22, 3, 24); } } }; // gabinete, caixa de som ou antena
-    camada('#7e94e8', '#a9b9f6', 205, 60, 3, 90); camada('#6c86dc', '#9db2f4', 222, 36, 4, 130); camada('#5f8fce', '#96bdf0', 236, 22, 5, 210);
-    const g = c.createLinearGradient(0, 120, 0, h); g.addColorStop(0, '#8fa2ee00'); g.addColorStop(1, '#8fa2ee'); c.globalCompositeOperation = 'source-atop'; c.fillStyle = g; c.fillRect(0, 0, w, h);
-  }, true); cidade.repeat.x = 4; cidade.wrapT = ceu.material.map.wrapT = espuma.wrapS = 1001; // sem repetir para cima (ClampToEdge): evita um fio na emenda
-  const longe = new T.Mesh(new T.CylinderGeometry(286, 286, 49, 48, 1, true), new T.MeshBasicMaterial({map: cidade, side: DENTRO, transparent: true, depthWrite: false, fog: false})); longe.renderOrder = 2; cena.add(longe);
+  const colinas = tela(1024, 64, (c, w, h) => { // duas camadas bem claras, quase da cor da névoa
+    [['#98baf5', 30, 22, 3, .4], ['#a5c3f8', 42, 16, 5, 2]].forEach(([cor, base, alt, n, f]) => { c.fillStyle = cor; c.beginPath(); c.moveTo(0, h); for (let x = 0; x <= w; x += 8) { const a = x / w * Math.PI * 2; c.lineTo(x, base - (Math.sin(a * n + f) * .6 + Math.sin(a * (n + 2) + f * 3) * .4) * alt * .7); } c.lineTo(w, h); c.fill(); });
+    const g = c.createLinearGradient(0, 20, 0, h); g.addColorStop(0, '#b4cffb00'); g.addColorStop(1, '#b4cffb'); c.globalCompositeOperation = 'source-atop'; c.fillStyle = g; c.fillRect(0, 0, w, h);
+  }, true); colinas.repeat.x = 3; colinas.wrapT = espuma.wrapS = 1001; // sem repetir para cima (ClampToEdge): evita um fio na emenda
+  const longe = new T.Mesh(new T.CylinderGeometry(286, 286, 26, 32, 1, true), new T.MeshBasicMaterial({map: colinas, side: DENTRO, transparent: true, depthWrite: false, fog: false})); longe.renderOrder = 2; cena.add(longe);
   const beira = new T.Mesh(T.mergeGeometries([-1, 1].map(l => caixa(1.2, 1, 640).translate(l * 62.5, 0, 0))), new T.MeshBasicMaterial({color: 0x2f9d5d})); beira.position.y = -.52; cena.add(beira); // só as duas bordas: o meio nunca aparece
 
   // Luzes da pista: acendem quando escurece.
   const brilho = (() => {
     const l = [], tom = new T.Color(), pinta = (g, k) => { tom.set(k); const n = g.attributes.position.count; g.setAttribute('color', new T.BufferAttribute(Float32Array.from({length: n * 3}, (_, i) => [tom.r, tom.g, tom.b][i % 3]), 3)); l.push(g); };
     for (let i = 0; i < 28; i++) for (const x of [-9.3, 9.3]) pinta(new T.PlaneGeometry(2.6, 2.6).translate(x, .95, -i * 10 - 4.4), 0xffffff);
-    for (let i = 0; i < 14; i++) for (const s of [-1, 1]) pinta(new T.PlaneGeometry(6, 6).translate(s * 14.4, 5, -i * 20 - 3.6), [0xff8a80, 0xffe08a, 0x9dffc4, 0xa8ccff][(i + (s > 0 ? 2 : 0)) % 4]);
+    for (let i = 0; i < 7; i++) for (const s of [-1, 1]) pinta(new T.PlaneGeometry(6, 6).translate(s * 14.4, 5, -i * 40 - 3.6), [0xff8a80, 0xffe08a, 0x9dffc4, 0xa8ccff][i % 2 + (s > 0 ? 2 : 0)]);
     const m = new T.Mesh(T.mergeGeometries(l), new T.MeshBasicMaterial({vertexColors: true, transparent: true, depthWrite: false, fog: false, map: tela(64, 64, c => { const g = c.createRadialGradient(32, 32, 1, 32, 32, 32); g.addColorStop(0, '#fff2c0'); g.addColorStop(.3, '#ffc861aa'); g.addColorStop(1, '#ff9a3000'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); })})); m.frustumCulled = false; m.renderOrder = 3; cena.add(m); return m;
   })();
 
   // ---- hora do dia: 0 manhã, 1 tarde dourada, 2 pôr do sol ----
   const HORAS = [
-    {topo: 0x4d6fdc, meio: 0x6f89e8, base: 0x8fa2ee, luz: [1, 1, 1], agua: [1, 1, 1], sol: 34, disco: 0xffffff},
-    {topo: 0x5b96ea, meio: 0xa6c2ee, base: 0xffdca6, luz: [1.1, .99, .8], agua: [1.2, 1.05, .9], sol: 17, disco: 0xfff0c0},
-    {topo: 0x4b43a8, meio: 0xc0659f, base: 0xff9d72, luz: [1.02, .8, .78], agua: [1.9, .82, .86], sol: 5, disco: 0xffc27a}
+    {topo: 0x3a78ea, meio: 0x6c9ff6, base: 0xb4cffb, luz: [1, 1, 1], agua: [1, 1, 1], sol: 34, disco: 0xffffff},
+    {topo: 0x4a8cea, meio: 0x86b6f2, base: 0xffe0b0, luz: [1.1, .99, .8], agua: [1.2, 1.05, .9], sol: 17, disco: 0xfff0c0},
+    {topo: 0x5a55c4, meio: 0xd982a8, base: 0xffb98a, luz: [1.02, .8, .78], agua: [1.9, .82, .86], sol: 5, disco: 0xffc27a}
   ];
-  const cor = (a, b, k, alvo) => alvo.setHex(a).lerp(aux.setHex(b), k), aux = new T.Color(), claro = new T.Color(), azul = new T.Color(0x8fa2ee), luzes = [[luzSol, luzSol.color.clone()], [luzFrente, luzFrente.color.clone()], [abobada, abobada.color.clone()]];
+  const cor = (a, b, k, alvo) => alvo.setHex(a).lerp(aux.setHex(b), k), aux = new T.Color(), claro = new T.Color(), azul = new T.Color(0xb4cffb), luzes = [[luzSol, luzSol.color.clone()], [luzFrente, luzFrente.color.clone()], [abobada, abobada.color.clone()]];
   const tingidos = [basico, matSombra, beira.material, pisos[1].material, pisos[2].material, pisos[3].material].map(m => [m, m.color.clone()]);
   let hora = -1, altura = 34;
   function pinta(h) {
@@ -238,25 +228,21 @@ const Cenario = Mundo && (() => {
   });
   // Torcida de peões coloridos, que pula perto do avião. A mesma turma vai para a chegada.
   const FILA = 14, o3 = new T.Object3D(), torcida = (() => { const p = new Pecas().usa(MAT.PLASTICO).por(cil(.22, .56, 1.5, 9), 0xffffff, 0, .75).por(cil(.6, .6, .2, 9), 0xffffff, 0, .1).por(bola(.42, 9), 0xffffff, 0, 1.75), m = new T.InstancedMesh(assa(T.mergeGeometries(p.g)), basico, FILA * 4), c = new T.Color(); for (let i = 0; i < FILA * 4; i++) m.setColorAt(i, c.set([COR.verm, COR.amar, COR.azul, COR.verde, COR.laranja, COR.roxo, COR.rosa][i * 5 % 7])); m.frustumCulled = m.visible = false; cena.add(m); return m; })();
-  // Cata-ventos de papel, girando na beira da pista.
-  const cata = (() => { const p = new Pecas().usa(MAT.CARTOLINA); for (let i = 0; i < 4; i++) { const g = dobradura([[[0, 0, 0], [1.7, 0, .1], [1.25, 1.15, .5]], [[0, 0, 0], [1.25, 1.15, .5], [.25, .5, .55]]]); p.por(g, [COR.verm, COR.amar, COR.azul, COR.verde][i], 0, 0, 0, 0, 0, i * G); } p.usa().por(bola(.22, 8), COR.branco, 0, 0, .5); const m = new T.InstancedMesh(assa(T.mergeGeometries(p.g)), basico, 16); m.frustumCulled = false; cena.add(m); return m; })();
   function marca(a, b) { portais[0].position.z = a - 37; portais[1].position.z = b + 9; portais.forEach(p => p.visible = true); torcida.visible = true; largada.position.z = a; pouso.position.z = b; largada.visible = pouso.visible = true; }
   let junto = 0, juntoX = 0; // 1: o carrinho está embaixo do avião
-  const geoAmigo = [0, 1].map(k => aviaoGeo(k).g), amigos = [[-20, 19, -70], [27, 23, -95], [-34, 27, -125]].map(([x, y, z], i) => { const m = new T.Mesh(geoAmigo[i & 1], matPapel[i & 1]); m.userData = {x, y, z, f: i * 2}; cena.add(m); return m; });
-
   // Só o que fica para trás volta para a frente. `tras` cresce quando a câmera olha para trás.
+  const ATRAS = 19, LONGE = 236, lim = v => Math.max(0, Math.min(FATIAS, v)); // a câmera fica 11 a 13 atrás do avião; depois de LONGE, a névoa cobre tudo
   function acompanha(z, t, tras = 24) {
     for (const m of pisos) { const d = m.userData; m.position.z = z; d.tex.offset.y = (-m.position.z / d.nota) % 1; }
     beira.position.z = pisos[0].position.z; mare.value = t * .006 % 1;
-    const {x, y, z: cz} = camera.position; ceu.position.set(x, y, cz); longe.position.set(x, y + 20.5, cz);
+    const {x, y, z: cz} = camera.position; ceu.position.set(x, y, cz); longe.position.set(x, y + 9, cz);
     const e = altura * G / 90; const f = tras > 24 ? 1 : -1; sol.position.set(x + (f > 0 ? -70 : 92), y + Math.tan(e) * 262, cz + f * 262); sol.rotation.y = f > 0 ? Math.PI : 0; brilho.position.z = Math.ceil(z / 80) * 80;
     trechos.forEach((g, i) => { const n = Math.ceil((-TRECHO * i - TRECHO - z - tras) / (TRECHO * 4)); // só muda de lugar depois de passar inteiro
-      g.position.z = -TRECHO * i - n * TRECHO * 4; g.visible = g.position.z > z - 255; });
-    trechos.forEach((g, i) => CATA.forEach((v, k) => [-1, 1].forEach((l, j) => { o3.position.set(l * 14.6, 4.6, g.position.z - v + .2); o3.rotation.set(0, l * -.25, t * 2.6 * l + i + k); o3.updateMatrix(); cata.setMatrixAt(i * 4 + k * 2 + j, o3.matrix); }))); cata.instanceMatrix.needsUpdate = true;
-    if (torcida.visible) { const [a, b] = portais.map(p => p.position.z), zt = Math.abs(z - a) < Math.abs(z - b) ? a : b, perto = Math.abs(z - zt) < 150; if (perto) for (let i = 0; i < FILA * 4; i++) { o3.position.set((i & 1 ? 1 : -1) * (i & 2 ? 12.2 : 10.8), .1 + Math.abs(Math.sin(t * 5 + i * 1.7)) * .9, zt + (zt === a ? 3 : -38) + (i >> 2) * 2.4 + (i & 2 ? 1.2 : 0)); o3.rotation.set(0, 0, Math.sin(t * 5 + i) * .12); o3.updateMatrix(); torcida.setMatrixAt(i, o3.matrix); } torcida.count = perto ? FILA * 4 : 0; torcida.instanceMatrix.needsUpdate = perto; }
+      const p = g.position.z = -TRECHO * i - n * TRECHO * 4, de = tras > 24 ? 0 : lim((p - z - ATRAS) / PASSO | 0), ate = tras > 24 ? FATIAS : lim(Math.ceil((p - z + LONGE) / PASSO)); g.visible = ate > de;
+      if (g.visible) for (const {geometry: q} of g.children) { const k = q.userData.conta; q.setDrawRange(k[de], k[ate] - k[de]); } });
+    if (torcida.visible) { const [a, b] = portais.map(p => p.position.z), zt = Math.abs(z - a) < Math.abs(z - b) ? a : b, perto = Math.abs(z - zt) < 150 && (tras > 24 || zt < z + 48); if (perto) for (let i = 0; i < FILA * 4; i++) { o3.position.set((i & 1 ? 1 : -1) * (i & 2 ? 12.2 : 10.8), .1 + Math.abs(Math.sin(t * 5 + i * 1.7)) * .9, zt + (zt === a ? 3 : -38) + (i >> 2) * 2.4 + (i & 2 ? 1.2 : 0)); o3.rotation.set(0, 0, Math.sin(t * 5 + i) * .12); o3.updateMatrix(); torcida.setMatrixAt(i, o3.matrix); } torcida.count = perto ? FILA * 4 : 0; torcida.instanceMatrix.needsUpdate = perto; }
     const zc = z - 46 + Math.sin(t * .23) * 14; let pulo = 0; for (const r of rampas) pulo = Math.max(pulo, 1 - ((zc - r) / 11) ** 2);
     const m = (a, b) => a + (b - a) * junto; carro.position.set(m(Math.sin(t * .5) * 2.8, juntoX), .1 + pulo * 3.4 * (1 - junto), m(zc, z)); carro.rotation.y = -Math.cos(t * .5) * .16 * (1 - junto);
-    for (const m of amigos) { const d = m.userData; m.position.set(d.x + Math.sin(t * .3 + d.f) * 7, d.y + Math.sin(t * .7 + d.f) * 2, z + d.z); m.rotation.set(0, Math.cos(t * .3 + d.f) * -.4, Math.cos(t * .3 + d.f) * -.4); }
   }
   hora = -1; pinta(0); acompanha(0, 0, 170);
   return {marca, carona(k, x) { junto = k; juntoX = x; }, acompanha, malha, assa, basico, pinta, pulaEm(l) { rampas = l; }};

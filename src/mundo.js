@@ -2,12 +2,13 @@
 const Mundo = (() => {
   const T = THREE, COR = {azul: 0x1266e3, verm: 0xdf2a22, amar: 0xf7b500, verde: 0x139a58, laranja: 0xf4661b, roxo: 0x6b4be6,
     branco: 0xf6f7f3, papel: 0xfbf9f1, tinta: 0x14161b, pau: 0xe9c59a, madeira: 0xe0a868, grafite: 0x2b2d33, rosa: 0xee6f8d, metal: 0xc9d1da};
-  const ORDEM = ['azul', 'amar', 'verm', 'verde'], CEU = 0x8fa2ee;
+  const ORDEM = ['azul', 'amar', 'verm', 'verde'], CEU = 0xb4cffb;
   let r;
   try { r = new T.WebGLRenderer({canvas: document.getElementById('cena'), antialias: true, powerPreference: 'high-performance'}); }
   catch { document.getElementById('sem3d').hidden = false; return null; }
+  r.debug.checkShaderErrors = false; // sem esta conferência, o jogo abre mais rápido
   const cena = new T.Scene(), camera = new T.PerspectiveCamera(58, 1, .5, 310);
-  cena.fog = new T.Fog(CEU, 110, 290);
+  cena.fog = new T.Fog(CEU, 90, 235);
 
   function tela(w, h, pinta, repete) {
     const c = document.createElement('canvas'); c.width = w; c.height = h; pinta(c.getContext('2d'), w, h);
@@ -99,17 +100,15 @@ const Mundo = (() => {
   const ARCOS = {
     fita: () => new Pecas(1).por(giro([[1, -.26], [1.09, -.26], [1.09, .26], [1, .26], [1, -.26]], 56), 0xc98f52, 0, 0, 0, Math.PI / 2).por(giro([[1.09, -.25], [1.36, -.25], [1.36, .25], [1.09, .25]], 56), COR.amar, 0, 0, 0, Math.PI / 2).malha(),
     bastidor: () => new Pecas(1).por(new T.TorusGeometry(1.06, .07, 10, 56), 0xf0c485, 0, 0, 0, 0, 0, 0, [1, 1, 2.2]).por(new T.TorusGeometry(1.19, .07, 10, 56), 0xc67f3a, 0, 0, 0, 0, 0, 0, [1, 1, 1.9]).por(caixa(.12, .24, .24), COR.metal, -.1, 1.33).por(caixa(.12, .24, .24), COR.metal, .1, 1.33).por(cil(.045, .045, .56, 10), COR.metal, 0, 1.36, 0, 0, 0, Math.PI / 2).por(cil(.1, .1, .12, 14), COR.metal, .32, 1.36, 0, 0, 0, Math.PI / 2).malha(),
-    espiral: () => { class Mola extends T.Curve { getPoint(t, v = new T.Vector3()) { const a = t * Math.PI * 2, b = a * 26, k = 1.17 + .15 * Math.cos(b); return v.set(Math.cos(a) * k, Math.sin(a) * k, .17 * Math.sin(b)); } } return new Pecas(1).por(new T.TubeGeometry(new Mola(), 460, .035, 5, true), COR.verm).por(new T.TorusGeometry(1.17, .05, 8, 56), COR.branco).malha(); },
+    espiral: () => { class Mola extends T.Curve { getPoint(t, v = new T.Vector3()) { const a = t * Math.PI * 2, b = a * 26, k = 1.17 + .15 * Math.cos(b); return v.set(Math.cos(a) * k, Math.sin(a) * k, .17 * Math.sin(b)); } } return new Pecas(1).por(new T.TubeGeometry(new Mola(), 286, .035, 4, true), COR.verm).por(new T.TorusGeometry(1.17, .05, 8, 56), COR.branco).malha(); },
     regua: () => { const p = new Pecas(1).por(giro([[1, -.05], [1.34, -.05], [1.34, .05], [1, .05], [1, -.05]], 64), COR.verde, 0, 0, 0, Math.PI / 2); for (let i = 0; i < 60; i++) { const a = i / 60 * Math.PI * 2, l = i % 5 ? .09 : .19, d = 1.33 - l / 2; p.por(caixa(l, .022, .115), COR.branco, Math.cos(a) * d, Math.sin(a) * d, 0, 0, 0, a); } return p.malha(); },
     tampinha: () => { const g = giro([[1, -.3], [1.2, -.3], [1.24, -.24], [1.24, -.14], [1.2, -.1], [1.27, -.06], [1.27, .24], [1.2, .3], [1, .3], [1, -.3]], 144), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), d = Math.hypot(x, z); if (d < 1.25) continue; const k = 1 - .04 * (.5 + .5 * Math.cos(Math.atan2(z, x) * 36)); p.setX(i, x * k); p.setZ(i, z * k); } g.computeVertexNormals(); return new Pecas(1).por(g, COR.azul, 0, 0, 0, Math.PI / 2).por(giro([[1, -.31], [1.1, -.31], [1.1, .31], [1, .31]], 56), COR.branco, 0, 0, 0, Math.PI / 2).malha(); }
   };
-  const TIPOS = Object.keys(ARCOS), moldes = {}, FIO = cil(.012, .012, 9, 5), AURA = new T.TorusGeometry(.955, .04, 8, 56);
-  const matFio = new T.MeshBasicMaterial({color: 0xffffff});
+  const TIPOS = Object.keys(ARCOS), moldes = {}, AURA = new T.TorusGeometry(.955, .04, 8, 56);
   function arco(tipo, raio, peca) {
     const g = new T.Group(), corpo = (moldes[tipo] ||= ARCOS[tipo]()).clone();
     const aura = new T.Mesh(AURA, new T.MeshBasicMaterial({color: 0xffffff, fog: false})); aura.visible = false;
-    const fio = new T.Mesh(FIO, matFio); fio.position.y = 5.7;
-    peca.scale.setScalar(.74); g.add(corpo, aura, fio, peca);
+    peca.scale.setScalar(.74); g.add(corpo, aura, peca);
     g.scale.setScalar(raio); g.userData = {corpo, aura, peca}; cena.add(g); return g;
   }
   function solta(g) { cena.remove(g); g.traverse(m => { if (m.isMesh && m.geometry === AURA) m.material.dispose(); }); }
@@ -128,18 +127,6 @@ const Mundo = (() => {
     }
     const g = new T.Group(), [a, b, c] = moldeSobe.map(m => m.clone()); g.add(a, b, c); g.userData = {helice: b, coluna: c}; cena.add(g); return g;
   }
-  // ---- pilhas, todas em um desenho só ----
-  const energia = (() => {
-    const m = new Pecas(1).por(cil(.46, .46, 1.0, 18), 0xffc91f, 0, .22).por(cil(.47, .47, .52, 18), COR.grafite, 0, -.5).por(cil(.4, .46, .08, 18), COR.metal, 0, .76).por(cil(.17, .17, .2, 12), COR.metal, 0, .88).por(cil(.42, .42, .08, 18), COR.metal, 0, -.79);
-    for (const z of [-1, 1]) m.por(caixa(.34, .1, .06), COR.tinta, 0, .3, z * .45).por(caixa(.1, .34, .06), COR.tinta, 0, .3, z * .45); // o sinal de mais
-    m.por(new T.TorusGeometry(1.05, .075, 6, 30), COR.branco); const q = m.malha(), g = q.geometry, k = g.attributes.color, luz = g.attributes.normal;
-    for (let i = 0; i < k.count; i++) { const v = .86 + .14 * luz.getY(i) - .1 * luz.getX(i); k.setXYZ(i, k.getX(i) * v, k.getY(i) * v, k.getZ(i) * v); } // luz pintada: a pilha fica viva a qualquer hora do dia
-    const i = new T.InstancedMesh(g, new T.MeshBasicMaterial({vertexColors: true, fog: false}), 90); i.frustumCulled = i.visible = false; i.instanceMatrix.setUsage(T.DynamicDrawUsage); cena.add(i); return i;
-  })();
-  const girada = new T.Object3D();
-  function poePilha(i, x, y, z, a) { if (i > 89) return; girada.position.set(x, y, z); girada.rotation.set(0, Math.sin(a) * .7, .22); girada.scale.setScalar(1.3); girada.updateMatrix(); energia.setMatrixAt(i, girada.matrix); }
-  function mostraPilhas(n) { energia.count = Math.min(n, 90); energia.visible = n > 0; if (n) energia.instanceMatrix.needsUpdate = true; }
-
   // ---- obstáculo: a peça e uma sombra redonda no chão, que ajuda a ver a distância ----
   const REDONDA = new T.CircleGeometry(1, 24);
   function obstaculo(malha, raio) { const g = new T.Group(), s = new T.Mesh(REDONDA, sombraNave.material); s.rotation.x = -Math.PI / 2; s.scale.setScalar(raio); g.add(malha, s); g.userData = {malha, sombra: s}; cena.add(g); return g; }
@@ -233,17 +220,9 @@ const Mundo = (() => {
       const a = m.geometry.attributes.position; for (let i = 0; i < PONTOS; i++) { const [x, y, z, f, t] = h[Math.min(i, h.length - 1)], w = .11 * f * Math.max(0, 1 - (agora - t) / .36); a.setXYZ(i * 2, x, y + w, z); a.setXYZ(i * 2 + 1, x, y - w, z); } a.needsUpdate = true; m.visible = forca > .02 || h.some(p => p[3] > .02);
     }
   }
-  // Riscos de vento: ficam parados no ar, e o avião passa por eles quando pega embalo.
-  const BRISA = 24, brisas = new T.InstancedMesh(new T.BoxGeometry(.035, .035, 5), new T.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: .5, depthWrite: false}), BRISA), lugar = Array.from({length: BRISA}, (_, i) => ({dx: (i % 2 ? 1 : -1) * (6 + Math.random() * 7), dy: Math.random() * 7 - 4, z: -i * 3.4})); brisas.frustumCulled = brisas.visible = false; cena.add(brisas);
-  let sopra = 0;
-  function brisa(x, y, z, forca, dt) {
-    sopra += (forca - sopra) * (1 - Math.exp(-7 * dt)); brisas.visible = sopra > .03; if (!brisas.visible) return;
-    lugar.forEach((b, i) => { const k = b.z - z; if (k > 9 || k < -75) { b.z = z - 72 + Math.random() * 6; b.cx = x; b.cy = y; } o3.position.set((b.cx ?? x) + b.dx, Math.max(.6, (b.cy ?? y) + b.dy), b.z); o3.rotation.set(0, 0, 0); o3.scale.set(sopra, sopra, sopra); o3.updateMatrix(); brisas.setMatrixAt(i, o3.matrix); });
-    brisas.instanceMatrix.needsUpdate = true;
-  }
   // Antes do primeiro voo, desenha uma vez tudo o que vai aparecer. Assim nada engasga no meio do jogo.
   function aquece(pecas) {
-    const g = TIPOS.map((t, i) => arco(t, 1, pecas[i])); pecas.slice(TIPOS.length).forEach(p => g[0].add(p)); g.push(ventoinha()); poePilha(0, 0, 8, -20, 0); mostraPilhas(1);
+    const g = TIPOS.map((t, i) => arco(t, 1, pecas[i])); pecas.slice(TIPOS.length).forEach(p => g[0].add(p)); g.push(ventoinha());
     const antes = []; cena.traverse(o => { antes.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
     r.compile(cena, camera); r.render(cena, camera); antes.forEach(([o, v, f]) => { o.visible = v; o.frustumCulled = f; }); g.forEach(solta);
   }
@@ -284,5 +263,5 @@ const Mundo = (() => {
     } else if (boas > 6 && nivel > 0 && voltas < 2) { voltas++; muda(nivel - 1); }
   }
 
-  return {T, COR, Pecas, caixa, cil, bola, giro, tela, TAMPA: TAMPALEVE, MAT: {PLASTICO, MADEIRA, FOLHAS, ALGODAO, METAL, PAPELAO, TECIDO, CARTOLINA}, comTextura, matPapel, aviaoGeo, sol, frente, abobada, brisa, pilha, rastro, aquece, TIPOS, cena, camera, render: () => r.render(cena, camera), arco, solta, ventoinha, obstaculo, poePilha, mostraPilhas, aviao, solto, andaBits, mede, tamanho, get nivel() { return nivel; }, info: r.info};
+  return {T, COR, Pecas, caixa, cil, bola, giro, tela, TAMPA: TAMPALEVE, MAT: {PLASTICO, MADEIRA, FOLHAS, ALGODAO, METAL, PAPELAO, TECIDO, CARTOLINA}, comTextura, aviaoGeo, sol, frente, abobada, pilha, rastro, aquece, TIPOS, cena, camera, render: () => r.render(cena, camera), arco, solta, ventoinha, obstaculo, aviao, solto, andaBits, mede, tamanho, get nivel() { return nivel; }, info: r.info};
 })();
