@@ -30,6 +30,7 @@ const Cenario = Mundo && (() => {
     roteador() { const p = new Pecas().por(caixa(1.8, .3, 1), COR.tinta, 0, .15); for (const x of [-.75, 0, .75]) p.por(cil(.05, .07, 1.2, 8), CINZA, x, .85, -.4, 0, 0, x * -.25); for (let i = 0; i < 4; i++) p.por(cil(.05, .05, .04, 10), i ? COR.verde : COR.amar, -.5 + i * .2, .18, .51, G); return p; },
     // aviação
     torre() { const p = new Pecas().usa(MAT.CARTOLINA).por(cil(1.5, 2, 11, 24), COR.branco, 0, 5.5).por(cil(1.86, 1.92, 1.6, 24), COR.verm, 0, 2.6).por(cil(1.66, 1.72, 1.6, 24), COR.verm, 0, 6.4).usa().por(TAMPA, COR.azul, 0, 11.6, 0, 0, 0, 0, 2.7).por(cil(3, 2.3, 2, 10), 0x8fdcff, 0, 13.7).por(TAMPA, COR.verm, 0, 15.6, 0, 0, 0, 0, 3).por(cil(.08, .1, 3, 6), COR.branco, 0, 18).por(bola(.32, 10), COR.amar, 0, 19.6); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; p.por(caixa(.16, 2, .16), COR.branco, Math.sin(a) * 2.62, 13.7, Math.cos(a) * 2.62); } return p; },
+    lapisao: () => lapis(COR.amar, 3.2), // obstáculo
     biruta() { const p = lapis(COR.amar, 9).usa(MAT.TECIDO); for (let i = 0; i < 5; i++) p.por(cil(.95 - i * .13, 1.08 - i * .13, 1.15, 14, true), i % 2 ? COR.branco : COR.laranja, 1 + i * 1.12, 9.6 - i * i * .09, 0, 0, 0, -G - i * .07); return p; },
     hangar() { const p = new Pecas(); for (const l of [-1, 1]) { p.usa(MAT.TECIDO).por(caixa(.3, 8.4, 9), l < 0 ? COR.verm : COR.roxo, l * 2.6, 3.4, 0, 0, 0, l * .66).usa().por(caixa(.5, 7.9, 8.6), COR.papel, l * 2.3, 3.3, 0, 0, 0, l * .66); } p.usa(MAT.CARTOLINA); for (const l of [-1, 1]) { const n = [l * .79, .61], q = (t, h, a, z, cor, s) => p.por(caixa(.05, a, z), cor, l * 2.6 + n[0] * t - l * .61 * h, 3.4 + n[1] * t + .79 * h, s, 0, 0, l * .66); q(.17, 1, 2.6, 4.8, COR.branco, 0); q(.2, 1.4, .45, 3.4, COR.tinta, 0); q(.2, .5, .28, 2.2, 0x8a93a0, 0); } return p.usa().junto(aviaozinho(), 0, 1.2, 5.6, 0, 1); }, // capa com etiqueta
     livros() { const p = new Pecas(); let y = 0; [COR.azul, COR.laranja, COR.verde].forEach((c, i) => { const h = 1.3 + i * .2, a = [.06, -.12, .16][i]; p.usa().por(caixa(6.8, h - .3, 5.2), COR.papel, .1, y + h / 2, 0, 0, a).usa(MAT.TECIDO).por(caixa(7.2, .2, 5.6), c, 0, y + .1, 0, 0, a).por(caixa(7.2, .2, 5.6), c, 0, y + h - .1, 0, 0, a).por(caixa(.24, h, 5.6), c, -3.6 * Math.cos(a), y + h / 2, 3.6 * Math.sin(a), 0, a); y += h; }); return p; },
@@ -55,7 +56,8 @@ const Cenario = Mundo && (() => {
     [['nuvem', 28, 24, 12, 1], ['nuvem', -40, 27, 40, 1.6], ['pipa', 21, 21, 40, .9], ['nuvem', -18, 24, 70, .8]]
   ];
   const feitas = {}, caixaDe = p => { let m = 1e9; for (const g of p.g) { g.computeBoundingBox(); m = Math.min(m, g.boundingBox.min.y); } return m; };
-  const peca = n => (feitas[n] ||= P[n]());
+  const peca = n => (feitas[n] ||= P[n]()), malhas = {}, malha = n => (malhas[n] ||= peca(n).malha()).clone();
+  let rampas = []; // onde há ventoinha na pista: o carrinho passa voando por cima
   // Os trechos dividem o mesmo material: cada um custa dois desenhos por quadro.
   const matSombra = new T.MeshBasicMaterial({color: 0x23894f, side: T.DoubleSide});
   const trechos = CHAO.map((lista, k) => {
@@ -147,9 +149,10 @@ const Cenario = Mundo && (() => {
     beira.position.z = pisos[0].position.z; mare.value = t * .006 % 1;
     const {x, y, z: cz} = camera.position; ceu.position.set(x, y, cz); longe.position.set(x, y + 24, cz);
     trechos.forEach((g, i) => { const n = Math.ceil((-TRECHO * i - z - tras) / (TRECHO * 4)); g.position.z = -TRECHO * i - n * TRECHO * 4; g.visible = g.position.z > z - 300; });
-    carro.position.set(Math.sin(t * .5) * 2.8, .1, z - 46 + Math.sin(t * .23) * 14); carro.rotation.y = -Math.cos(t * .5) * .16;
+    const zc = z - 46 + Math.sin(t * .23) * 14; let pulo = 0; for (const r of rampas) pulo = Math.max(pulo, 1 - ((zc - r) / 11) ** 2);
+    carro.position.set(Math.sin(t * .5) * 2.8, .1 + pulo * 3.4, zc); carro.rotation.y = -Math.cos(t * .5) * .16;
     for (const m of amigos) { const d = m.userData; m.position.set(d.x + Math.sin(t * .3 + d.f) * 7, d.y + Math.sin(t * .7 + d.f) * 2, z + d.z); m.rotation.set(0, Math.cos(t * .3 + d.f) * -.4, Math.cos(t * .3 + d.f) * -.4); }
   }
   acompanha(0, 0, 170);
-  return {acompanha};
+  return {acompanha, malha, pulaEm(l) { rampas = l; }};
 })();

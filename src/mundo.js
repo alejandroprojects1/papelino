@@ -136,6 +136,24 @@ const Mundo = (() => {
     const helice = h.malha(), grade = p.malha(); moldeVento = [grade, helice]; g.add(grade, helice); g.userData.helice = helice; cena.add(g); return g;
   }
 
+  // ---- ventoinha de computador, deitada na pista: sopra para cima ----
+  let moldeSobe;
+  function ventoinha() {
+    if (!moldeSobe) {
+      const p = new Pecas(1), h = new Pecas(1).por(cil(1.15, 1.25, .9, 24), COR.tinta).por(cil(.8, .8, .06, 24), COR.amar, 0, .48).por(cil(.3, .3, .08, 16), COR.verm, 0, .5);
+      for (const l of [-1, 1]) p.por(caixa(8.6, 1.1, .7), COR.grafite, 0, .55, l * 3.95).por(caixa(.7, 1.1, 7.2), COR.grafite, l * 3.95, .55, 0);
+      for (const x of [-1, 1]) for (const z of [-1, 1]) p.por(caixa(1.9, 1, 1.9), COR.grafite, x * 3.1, .52, z * 3.1, 0, Math.PI / 4).por(cil(.32, .32, .12, 14), COR.metal, x * 3.7, 1.14, z * 3.7);
+      p.por(new T.TorusGeometry(3.45, .13, 8, 44), COR.amar, 0, 1.12, 0, Math.PI / 2).por(caixa(7.4, .12, .3), COR.grafite, 0, .12, 0).por(caixa(.3, .12, 7.4), COR.grafite, 0, .12, 0);
+      for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2; h.por(new T.SphereGeometry(1, 14, 8), COR.azul, Math.cos(a) * 2.1, 0, -Math.sin(a) * 2.1, .5, a, 0, [1.25, .07, .75]); }
+      const coluna = new T.Mesh(new T.CylinderGeometry(4.4, 3.3, 11, 28, 1, true), new T.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: .13, depthWrite: false, side: T.DoubleSide})); coluna.position.y = 6.6;
+      moldeSobe = [p.malha(), h.malha(), coluna]; moldeSobe[1].position.y = .6;
+    }
+    const g = new T.Group(), [a, b, c] = moldeSobe.map(m => m.clone()); g.add(a, b, c); g.userData = {helice: b, coluna: c}; cena.add(g); return g;
+  }
+  // ---- obstáculo: a peça e uma sombra redonda no chão, que ajuda a ver a distância ----
+  const REDONDA = new T.CircleGeometry(1, 24);
+  function obstaculo(malha, raio) { const g = new T.Group(), s = new T.Mesh(REDONDA, sombraNave.material); s.rotation.x = -Math.PI / 2; s.scale.setScalar(raio); g.add(malha, s); g.userData = {malha, sombra: s}; cena.add(g); return g; }
+
   // ---- avião: folha de caderno dobrada ----
   const folha = tela(1024, 1024, (c, w, h) => {
     c.fillStyle = '#fffef8'; c.fillRect(0, 0, w, h);
@@ -251,5 +269,5 @@ const Mundo = (() => {
     } else if (boas > 6 && nivel > 0 && voltas < 2) { voltas++; muda(nivel - 1); }
   }
 
-  return {T, COR, Pecas, caixa, cil, bola, giro, tela, TAMPA: TAMPALEVE, MAT: {PLASTICO, MADEIRA, FOLHAS, ALGODAO, METAL, PAPELAO, TECIDO, CARTOLINA}, comTextura, comManchas, matPapel, aviaoGeo, brisa, pilha, rastro, aquece, TIPOS, cena, camera, render: () => r.render(cena, camera), arco, solta, ventilador, aviao, solto, andaBits, mede, tamanho, get nivel() { return nivel; }, info: r.info};
+  return {T, COR, Pecas, caixa, cil, bola, giro, tela, TAMPA: TAMPALEVE, MAT: {PLASTICO, MADEIRA, FOLHAS, ALGODAO, METAL, PAPELAO, TECIDO, CARTOLINA}, comTextura, comManchas, matPapel, aviaoGeo, brisa, pilha, rastro, aquece, TIPOS, cena, camera, render: () => r.render(cena, camera), arco, solta, ventilador, ventoinha, obstaculo, aviao, solto, andaBits, mede, tamanho, get nivel() { return nivel; }, info: r.info};
 })();
