@@ -25,7 +25,7 @@ if (Mundo) (() => {
   const H = Hardware.dados, no = h => (H[h].a === 'a' ? 'na ' : 'no ');
 
   const av = Mundo.aviao();
-  const S = {modo: 'inicio', ritmo: 'calmo', t: 0, x: 0, y: 8, z: 0, vx: 0, vy: 0, amassa: 0, tonto: 0, feliz: 0, pisca: 2, serie: 0, certos: 0, feitos: 0, portas: [], ventos: [], sopro: 0, rola: 0, incl: 0, inclV: 0, nariz: 0, narizV: 0, sobe: false, pose: 1, fimT: 0};
+  const S = {modo: 'inicio', ritmo: 'calmo', t: 0, x: 0, y: 8, z: 0, vx: 0, vy: 0, amassa: 0, tonto: 0, feliz: 0, pisca: 2, serie: 0, certos: 0, feitos: 0, portas: [], ventos: [], sopro: 0, rola: 0, incl: 0, inclV: 0, nariz: 0, narizV: 0, sobe: false, pose: 1, fimT: 0, ex: 0, ey: 0, energia: 0, giro: 0, giroLado: 1, treme: 0};
   let vel = 13; // no início o avião só passeia
   try { const g = localStorage.getItem('papelino.ritmo'); if (RITMOS[g]) S.ritmo = g; } catch {}
 
@@ -33,7 +33,7 @@ if (Mundo) (() => {
   function decola() {
     Som.acorda(); Som.clique(); Som.decola(); limpa();
     const r = RITMOS[S.ritmo], passo = r.tempo * r.vel;
-    Object.assign(S, {modo: 'voo', x: 0, y: 2.4, vx: 0, vy: 0, incl: 0, inclV: 0, nariz: 0, narizV: 0, sobe: true, amassa: 0, tonto: 0, serie: 0, certos: 0, feitos: 0, sopro: 0, r});
+    Object.assign(S, {modo: 'voo', x: 0, y: 2.4, vx: 0, vy: 0, incl: 0, inclV: 0, nariz: 0, narizV: 0, sobe: true, amassa: 0, tonto: 0, serie: 0, certos: 0, feitos: 0, sopro: 0, ex: 0, ey: 0, energia: 0, giro: 0, treme: 0, r});
     if (S.z < -VOLTA) S.z += VOLTA;
     S.erros = []; S.portas = roteiro().map((p, i) => {
       const z = S.z - 55 - i * passo;
@@ -56,14 +56,14 @@ if (Mundo) (() => {
   function dica(t, s) { $('dica').textContent = t; $('dica').classList.add('vem'); clearTimeout(td); td = setTimeout(() => $('dica').classList.remove('vem'), s * 1000); }
 
   // Errar não acaba o voo: o papel amassa, o avião desce um pouco e volta ao normal.
-  function amassa(forca) { S.amassa = Math.max(S.amassa, forca); S.tonto = .7 * forca; S.vy = -9 * forca; S.vx *= .4; Som.amassa(forca, S.x / 14); }
+  function amassa(forca) { S.amassa = Math.max(S.amassa, forca); S.tonto = .7 * forca; S.vy = -9 * forca; S.vx *= .4; S.energia = -.12 * forca; S.treme = forca; S.giro = 0; Som.amassa(forca, S.x / 14); }
   function passa(p) {
     const r = S.r.raio, i = S.feitos;
     let a = null, d = 1e9; for (const q of p.arcos) { const k = Math.hypot(S.x - q.x, S.y - q.y); if (k < d) { d = k; a = q; } }
     const dentro = d < r * .97, bom = dentro && a.hw === p.alvo;
     p.arcos.forEach(q => { q.g.userData.aura.visible = false; if (!(bom && q === a)) q.some = .3; });
     if (bom) {
-      S.serie++; S.certos++; S.feliz = 1; a.gira = 1; a.pega = 1; Som.arco(S.serie - 1, a.hw, a.x / 14);
+      S.serie++; S.certos++; S.feliz = 1; S.energia = Math.min(.4, S.energia + .2); if (S.serie % 3 === 0 && !parado.matches) { S.giro = 1; S.giroLado = S.vx > 0 ? -1 : 1; Som.vira(-S.giroLado); } a.gira = 1; a.pega = 1; Som.arco(S.serie - 1, a.hw, a.x / 14);
       if (d < r * .28) Som.mosca();
       aviso(['Boa!', 'Isso!', 'Achou!'][i % 3]);
       if (!parado.matches) for (let k = 0; k < 22; k++) { const g = k / 22 * Math.PI * 2; Mundo.solto(a.x + Math.cos(g) * r, a.y + Math.sin(g) * r, p.z, Math.cos(g) * 4, Math.sin(g) * 4 + 2, -vel * .75, 1.1); }
@@ -92,11 +92,16 @@ if (Mundo) (() => {
   // ---- um passo do mundo ----
   function passo(dt) {
     S.t += dt; S.fimT += dt; const voo = S.modo === 'voo';
-    vel = perto(vel, voo ? S.r.vel * (1 - lim(S.vy, -9, 9) * .018) : 13, 2.5, dt); // subir custa velocidade, descer devolve
+    // Energia: descer dá embalo, subir e fazer curva gastam. O embalo dura um pouco, como em um planador.
+    S.energia = voo ? lim(S.energia + (-S.vy * .1 - Math.abs(S.incl) * .1 - S.energia * 1.1) * dt, -.22, .4) : 0;
+    vel = perto(vel, voo ? S.r.vel * (1 + S.energia) : 13, voo ? 6 : 2.5, dt);
     S.z -= vel * dt;
     let e = {x: 0, y: 0};
     if (voo) { e = Manche.ler(); if (S.tonto > 0) { S.tonto -= dt; e = {x: e.x * .25, y: e.y * .25}; } if (S.sobe) { if (S.y > 6.5 || e.y < 0) S.sobe = false; else e = {x: e.x, y: Math.max(e.y, .9)}; } }
     else { e.x = lim((Math.sin(S.t * .45) - S.x) * .3, -1, 1); e.y = lim(((S.modo === 'fim' ? 4 : 8) + Math.sin(S.t * .8) * .6 - S.y) * .4, -1, 1); }
+    // Toque curto corrige pouco; segurar vai até o fim. O manche de fliperama só diz sim ou não, e assim dá para mirar.
+    const cresce = (a, b) => b && a * b >= 0 && Math.abs(b) > Math.abs(a) ? Math.sign(b) * Math.min(Math.abs(b), Math.max(Math.abs(a), Math.abs(b) * .55) + dt * 2) : b;
+    if (voo) { S.ex = cresce(S.ex, e.x); S.ey = cresce(S.ey, e.y); e = {x: S.ex, y: S.ey}; }
     if (voo && Math.sign(e.x) !== S.virou) { S.virou = Math.sign(e.x); if (S.virou) Som.vira(S.virou); }
     // vento do ventilador
     let sopro = 0, zumbe = 0;
@@ -112,10 +117,13 @@ if (Mundo) (() => {
     S.inclV += ((e.x - S.incl) * 100 - S.inclV * 15) * dt; S.incl += S.inclV * dt;
     S.narizV += ((e.y - S.nariz) * 90 - S.narizV * 15) * dt; S.nariz += S.narizV * dt;
     const freio = (v, q) => q ? (v * q < 0 ? 7.5 : 4.6) : 3.8; // virar para o outro lado responde mais rápido
-    S.vx = perto(S.vx, S.incl * VLADO + S.sopro * VENTO, freio(S.vx, e.x), dt); S.vy = perto(S.vy, S.nariz * VLADO * .85 - Math.abs(S.incl) * .5, freio(S.vy, e.y), dt);
+    S.vx = perto(S.vx, S.incl * VLADO + S.sopro * VENTO, freio(S.vx, e.x), dt); S.vy = perto(S.vy, S.nariz * VLADO * .85 * (1 + S.energia * .7) - Math.abs(S.incl) * .7 + (voo ? Math.sin(S.t * 1.9) * Math.sin(S.t * .7) * .6 : 0), freio(S.vy, e.y), dt);
     // Bem perto do arco escolhido, um empurrãozinho para o meio.
     const pv = voo && S.portas[S.feitos];
     if (pv && S.z - pv.z < 16) for (const a of pv.arcos) { const dx = a.x - S.x, dy = a.y - S.y, d = Math.hypot(dx, dy); if (d < S.r.raio * 1.25 && d > .2) { S.vx += dx * 7 * dt; S.vy += dy * 7 * dt; } }
+    // Nas beiradas o ar segura aos poucos, e perto da pista há um colchão de ar.
+    const fora = Math.abs(S.x) - (X - 1.8); if (fora > 0) S.vx -= Math.sign(S.x) * fora * 20 * dt;
+    if (voo && S.y < YMIN + 1.3) S.vy += (YMIN + 1.3 - S.y) * 16 * dt;
     S.x += S.vx * dt; S.y += S.vy * dt;
     if (Math.abs(S.x) > X) { S.x = Math.sign(S.x) * X; S.vx *= .5; }
     if (S.y < YMIN) { S.y = YMIN; S.vy = Math.max(0, S.vy); } if (S.y > YMAX) { S.y = YMAX; S.vy = Math.min(0, S.vy); }
@@ -139,15 +147,17 @@ if (Mundo) (() => {
     }));
     // corpo do avião
     S.amassa = Math.max(0, S.amassa - dt * .75); S.feliz = Math.max(0, S.feliz - dt * 1.4);
-    S.rola = perto(S.rola, -(S.incl * .62 + S.vx / VLADO * .24), 16, dt);
+    S.rola = perto(S.rola, -(S.incl * .74 + S.vx / VLADO * .26), 16, dt); S.giro = Math.max(0, S.giro - dt * 1.3); S.treme = Math.max(0, S.treme - dt * 2.2);
+    const parafuso = S.giro > 0 ? S.giroLado * Math.PI * 2 * (1 - S.giro) ** 2 * (1 + 2 * S.giro) : 0; // a cada três acertos seguidos, uma pirueta
     const n = av.nave; n.position.set(S.x, S.y + Math.sin(S.t * 2.3) * .1, S.z);
     S.pose = perto(S.pose, S.modo === 'voo' || S.modo === 'pausa' ? 0 : 1, 3, dt); // nas telas ele se mostra de cima
-    n.rotation.set(S.pose * -.46 + .16 + S.nariz * .2 + S.vy * .02 + Math.sin(S.t * 1.7) * .02, -S.vx * .022, S.rola + S.pose * .12 + Math.sin(S.t * 1.3) * .03 + (S.tonto > 0 ? Math.sin(S.t * 22) * .25 * S.tonto : 0), 'YXZ');
+    n.rotation.set(S.pose * -.46 + .16 + S.nariz * .16 + (voo ? Math.atan2(S.vy, vel) * .5 : S.vy * .02) + Math.sin(S.t * 1.7) * .02, voo ? -Math.atan2(S.vx, vel) * .7 : -S.vx * .022, S.rola + parafuso + S.pose * .12 + Math.sin(S.t * 1.3) * .03 + (S.tonto > 0 ? Math.sin(S.t * 22) * .25 * S.tonto : 0), 'YXZ');
     av.dobra(.22 + Math.sin(S.t * 11) * .035 + S.vy * -.022 + Math.abs(S.vx) * .012, (S.vx - ax) / Math.max(dt, .001) * -.0058 + Math.sin(S.t * 8) * .02, S.amassa);
     S.pisca -= dt; if (S.pisca < -.13) S.pisca = 2 + Math.random() * 3;
     av.olhos.forEach((o, i) => { o.rotation.x = 1.12 - S.pose * .5; o.scale.set(1 + S.feliz * .16, (S.pisca < 0 ? .12 : 1) * (S.amassa > .35 ? .55 + i * .5 : 1) + S.feliz * .16, 1); o.userData.pup.position.set(lim(S.vx * .016, -.14, .14), lim(S.vy * .014, -.12, .12), 0); });
     av.boca.scale.set(1 + S.feliz * .4, S.amassa > .35 ? -.7 : 1 + S.feliz * .6, 1);
-    Mundo.rastro(n, voo ? lim(Math.abs(S.incl) * 1.1 + Math.max(0, -S.vy) * .06 - .25, 0, 1) : 0, dt);
+    Mundo.rastro(n, voo ? lim(Math.abs(S.incl) * 1.1 + Math.max(0, -S.vy) * .06 - .25 + (S.giro > 0 ? 1 : 0), 0, 1) : 0, dt);
+    Mundo.brisa(S.x, S.y, S.z, voo && !parado.matches ? lim(S.energia * 5 - .15, 0, 1) : 0, dt);
     Mundo.andaBits(dt); foco(dt); Cenario.acompanha(S.z, S.t, cam.getWorldDirection(A).z > 0 ? 170 : 24);
     Som.voo(voo ? .35 + Math.hypot(S.vx, S.vy) / VLADO * .5 + Math.max(0, vel / S.r.vel - 1) + Math.abs(S.sopro) * .5 : .1, voo ? zumbe : 0);
     Som.musica(voo ? S.serie : 0, voo ? {calmo: .29, normal: .26, rapido: .225}[S.ritmo] : .31, voo);
@@ -157,7 +167,7 @@ if (Mundo) (() => {
   const cam = Mundo.camera, A = new T.Vector3(), B = new T.Vector3(), olho = new T.Vector3(3, 11, -9), alvo = new T.Vector3(0, 8, 0);
   function foco(dt) {
     const pe = cam.aspect < 1, z = S.z;
-    if (S.modo === 'voo' || S.modo === 'pausa') { A.set(S.x * .82, S.y * .84 + 5, pe ? 13 : 11); B.set(S.x * .86, S.y * .88 + .9, -14); }
+    if (S.modo === 'voo' || S.modo === 'pausa') { const m = parado.matches ? 0 : 1; A.set(S.x * .82 - S.vx * .1 * m, S.y * .84 + 5 - S.vy * .07 * m, (pe ? 13 : 11) + S.energia * 7 * m); B.set(S.x * .86 + S.vx * .16 * m, S.y * .88 + .9 + S.vy * .1 * m, -14); } // atrasa na curva e olha para onde o avião vai
     else if (S.modo === 'fim') { const g = parado.matches ? 0 : Math.sin(S.t * .5) * .45; A.set(S.x + Math.sin(g) * 8, S.y + 1.7, -Math.cos(g) * (pe ? 11 : 8)); B.set(S.x, S.y - (pe ? 1 : 1.5), 0); }
     else if (pe) { A.set(3.4, 10, -9.6); B.set(S.x - .2, 7.6, 0); }
     else { A.set(4.4, 9.7, -6.6); B.set(S.x + 2.9, 7.9, 0); }
@@ -166,9 +176,9 @@ if (Mundo) (() => {
     olho.x = perto(olho.x, A.x, q, dt); olho.y = perto(olho.y, A.y, q, dt); olho.z = perto(olho.z, A.z, q, dt);
     alvo.x = perto(alvo.x, B.x, q, dt); alvo.y = perto(alvo.y, B.y, q, dt); alvo.z = perto(alvo.z, B.z, q, dt);
     cam.position.set(olho.x, olho.y, olho.z + z); cam.lookAt(alvo.x, alvo.y, alvo.z + z);
-    if (S.modo === 'voo' && !parado.matches) cam.rotateZ(S.rola * .16);
+    if (S.modo === 'voo' && !parado.matches) cam.rotateZ(S.rola * .2 + Math.sin(S.t * 41) * .012 * S.treme);
     // Mais rápido, a vista abre um pouco.
-    const abre = (cam.aspect < 1 ? 74 : 58) + (S.modo === 'voo' && !parado.matches ? lim((vel / S.r.vel - 1) * 45, -4, 8) : 0);
+    const abre = (cam.aspect < 1 ? 74 : 58) + (S.modo === 'voo' && !parado.matches ? lim((vel / S.r.vel - 1) * 48, -5, 12) : 0);
     if (Math.abs(abre - cam.fov) > .05) { cam.fov = perto(cam.fov, abre, 4, dt); cam.updateProjectionMatrix(); }
   }
 

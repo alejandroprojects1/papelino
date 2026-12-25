@@ -15,7 +15,7 @@ const Mundo = (() => {
     if (repete) t.wrapS = t.wrapT = T.RepeatWrapping;
     return t;
   }
-  cena.background = tela(4, 256, (c, w, h) => { const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#6582e6'); g.addColorStop(.6, '#8fa2ee'); g.addColorStop(1, '#8fa2ee'); c.fillStyle = g; c.fillRect(0, 0, w, h); });
+  cena.background = new T.Color(CEU);
   cena.add(new T.HemisphereLight(0xffffff, 0x8f9fd8, 1.9));
   const sol = new T.DirectionalLight(0xfff4e2, 2.3); sol.position.set(-26, 62, 4);
   cena.add(sol);
@@ -49,15 +49,16 @@ const Mundo = (() => {
     const t = new T.DataArrayTexture(d, LADO, LADO, n); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
   })();
   const camada = {[COR.pau]: MADEIRA, 0xb8692e: MADEIRA, 0xc67f3a: MADEIRA, 0xf0c485: MADEIRA, [COR.papel]: FOLHAS, 0xffffff: ALGODAO, [COR.metal]: METAL, 0xdfe5ea: METAL, 0xc98f52: PAPELAO};
-  function comTextura(m) {
+  function comTextura(m, contorno = 0) { // contorno: o céu refletido na beirada das peças que brilham
     m.onBeforeCompile = s => {
       s.uniforms.pilha = {value: pilha};
       s.vertexShader = 'attribute vec3 grao; varying vec3 vGrao;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vGrao = grao;');
       s.fragmentShader = 'precision mediump sampler2DArray; uniform sampler2DArray pilha; varying vec3 vGrao;\n' + s.fragmentShader
         .replace('#include <color_fragment>', '#include <color_fragment>\n vec2 toque = texture(pilha, vec3(vGrao.xy, floor(vGrao.z + .5))).rg * 1.992; diffuseColor.rgb *= toque.r;')
         .replace('#include <specularmap_fragment>', 'float specularStrength = toque.g;');
+      if (contorno) s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `outgoingLight += vec3(.62, .74, 1.) * (${contorno.toFixed(2)} * toque.g * pow(1. - abs(dot(normal, normalize(vViewPosition))), 3.));\n#include <opaque_fragment>`);
     };
-    return m;
+    m.customProgramCacheKey = () => 'pecas' + contorno; return m;
   }
   // Manchas largas e suaves no chão, para o desenho repetido não aparecer de longe.
   function comManchas(m, forca) {
@@ -68,7 +69,7 @@ const Mundo = (() => {
     };
     m.customProgramCacheKey = () => 'manchas' + forca; return m;
   }
-  const plast = comTextura(new T.MeshPhongMaterial({vertexColors: true, shininess: 55, specular: 0x4a4a4a, side: T.DoubleSide}));
+  const plast = comTextura(new T.MeshPhongMaterial({vertexColors: true, shininess: 55, specular: 0x4a4a4a, side: T.DoubleSide}), .5);
   const caraMat = new T.MeshBasicMaterial({vertexColors: true, side: T.DoubleSide});
   const o3 = new T.Object3D(), cx = new T.Color();
   class Pecas {
@@ -143,6 +144,10 @@ const Mundo = (() => {
     for (let i = 0; i < 900; i++) { c.strokeStyle = i % 2 ? '#8a7f6a1c' : '#ffffff55'; c.lineWidth = 1.5; const x = Math.random() * w, y = Math.random() * h, a = Math.random() * 7; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * 16, y + Math.sin(a) * 16); c.stroke(); } // fibras do papel
     for (let i = 0; i < 46; i++) { let x = Math.random() * w, y = Math.random() * h, a = Math.random() * 7; const p = [[x, y]]; for (let k = 0; k < 4; k++) { a += Math.random() - .5; p.push([x += Math.cos(a) * 46, y += Math.sin(a) * 46]); } for (const [cor, d] of [['#6d7aa02e', 0], ['#ffffffb0', 3]]) { c.strokeStyle = cor; c.lineWidth = 3; c.beginPath(); p.forEach(([q, z], k) => k ? c.lineTo(q + d, z + d) : c.moveTo(q + d, z + d)); c.stroke(); } } // vincos de papel usado
     for (const [cor, xs] of [['#f4661b', [22, 92]], ['#1266e3', [w - 92, w - 22]]]) { c.strokeStyle = cor + 'cc'; c.lineWidth = 9; c.lineCap = 'round'; c.beginPath(); for (let y = 40; y < h * .5; y += 13) { c.moveTo(xs[0] + Math.random() * 10, y); c.lineTo(xs[1] - Math.random() * 10, y - 20); } c.stroke(); } // lápis de cor na ponta das asas
+    // Desenhos de giz de cera: uma estrela em uma asa, um sol na outra.
+    const cera = (cor, l, f) => { for (let k = 0; k < 4; k++) { c.strokeStyle = cor; c.globalAlpha = .4; c.lineWidth = l; c.lineCap = c.lineJoin = 'round'; c.beginPath(); f(() => (Math.random() - .5) * 5); c.stroke(); } c.globalAlpha = 1; };
+    cera('#f7a800', 10, q => { for (let i = 0; i <= 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, t = i % 2 ? 26 : 62; c.lineTo(225 + Math.cos(a) * t + q(), 300 + Math.sin(a) * t + q()); } });
+    cera('#df2a22', 10, q => { c.arc(800 + q(), 300 + q(), 30, 0, 7); for (let i = 0; i < 9; i++) { const a = i * .698; c.moveTo(800 + Math.cos(a) * 44 + q(), 300 + Math.sin(a) * 44 + q()); c.lineTo(800 + Math.cos(a) * 66 + q(), 300 + Math.sin(a) * 66 + q()); } });
   });
   const ESP = 2.35, COMP = 5.2, NARIZ = -2.9; // meia envergadura, comprimento, ponta
   function aviaoGeo() {
@@ -199,6 +204,14 @@ const Mundo = (() => {
       const a = m.geometry.attributes.position; for (let i = 0; i < PONTOS; i++) { const [x, y, z, f, t] = h[Math.min(i, h.length - 1)], w = .09 * f * Math.max(0, 1 - (agora - t) / .22); a.setXYZ(i * 2, x, y + w, z); a.setXYZ(i * 2 + 1, x, y - w, z); } a.needsUpdate = true; m.visible = forca > .02 || h.some(p => p[3] > .02);
     }
   }
+  // Riscos de vento: ficam parados no ar, e o avião passa por eles quando pega embalo.
+  const BRISA = 24, brisas = new T.InstancedMesh(new T.BoxGeometry(.035, .035, 5), new T.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: .5, depthWrite: false}), BRISA), lugar = Array.from({length: BRISA}, (_, i) => ({dx: (i % 2 ? 1 : -1) * (6 + Math.random() * 7), dy: Math.random() * 7 - 4, z: -i * 3.4})); brisas.frustumCulled = brisas.visible = false; cena.add(brisas);
+  let sopra = 0;
+  function brisa(x, y, z, forca, dt) {
+    sopra += (forca - sopra) * (1 - Math.exp(-7 * dt)); brisas.visible = sopra > .03; if (!brisas.visible) return;
+    lugar.forEach((b, i) => { const k = b.z - z; if (k > 9 || k < -75) { b.z = z - 72 + Math.random() * 6; b.cx = x; b.cy = y; } o3.position.set((b.cx ?? x) + b.dx, Math.max(.6, (b.cy ?? y) + b.dy), b.z); o3.rotation.set(0, 0, 0); o3.scale.set(sopra, sopra, sopra); o3.updateMatrix(); brisas.setMatrixAt(i, o3.matrix); });
+    brisas.instanceMatrix.needsUpdate = true;
+  }
   // Prepara arcos e materiais antes do primeiro voo, para não travar no "Jogar".
   function aquece(pecas) { const g = TIPOS.map((t, i) => arco(t, 1, pecas[i])); pecas.slice(TIPOS.length).forEach(p => g[0].add(p)); g.forEach(x => { x.position.set(0, 8, camera.position.z + (camera.getWorldDirection(ponta).z > 0 ? 200 : -200)); }); r.compile(cena, camera); g.forEach(solta); }
 
@@ -238,5 +251,5 @@ const Mundo = (() => {
     } else if (boas > 6 && nivel > 0 && voltas < 2) { voltas++; muda(nivel - 1); }
   }
 
-  return {T, COR, Pecas, caixa, cil, bola, giro, tela, TAMPA: TAMPALEVE, MAT: {PLASTICO, MADEIRA, FOLHAS, ALGODAO, METAL, PAPELAO, TECIDO, CARTOLINA}, comTextura, comManchas, matPapel, aviaoGeo, rastro, aquece, TIPOS, cena, camera, render: () => r.render(cena, camera), arco, solta, ventilador, aviao, solto, andaBits, mede, tamanho, get nivel() { return nivel; }, info: r.info};
+  return {T, COR, Pecas, caixa, cil, bola, giro, tela, TAMPA: TAMPALEVE, MAT: {PLASTICO, MADEIRA, FOLHAS, ALGODAO, METAL, PAPELAO, TECIDO, CARTOLINA}, comTextura, comManchas, matPapel, aviaoGeo, brisa, pilha, rastro, aquece, TIPOS, cena, camera, render: () => r.render(cena, camera), arco, solta, ventilador, aviao, solto, andaBits, mede, tamanho, get nivel() { return nivel; }, info: r.info};
 })();
