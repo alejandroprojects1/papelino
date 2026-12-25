@@ -192,7 +192,7 @@ const Mundo = (() => {
   }
   const matPapel = folhas.map(map => new T.MeshPhongMaterial({map, vertexColors: true, flatShading: true, side: T.DoubleSide, shininess: 4, specular: 0x111111, emissive: 0x2a2c36}));
   function aviao() {
-    const nave = new T.Group(), extras = new T.Group(), modelos = [0, 1].map(k => { const {g, base} = aviaoGeo(k), m = new T.Mesh(g, matPapel[k].clone()); m.frustumCulled = m.visible = false; nave.add(m); return {m, base, pos: g.attributes.position}; }); let qual = 1;
+    const nave = new T.Group(), extras = new T.Group(), modelos = [0, 1].map(k => { const {g, base} = aviaoGeo(k), m = new T.Mesh(g, matPapel[k]); m.frustumCulled = m.visible = false; nave.add(m); return {m, base, pos: g.attributes.position}; }); let qual = 1;
     // Turbinas de cooler, cabine e fogo de papel.
     const TX = .98, TY = .56, TZ = 1.15, corpo = new Pecas(1), pa = new Pecas(1).por(cil(.11, .11, .14, 10), COR.amar, 0, 0, 0, Math.PI / 2), fogo = [];
     for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2; pa.por(caixa(.13, .24, .03), COR.branco, Math.cos(a) * .2, Math.sin(a) * .2, 0, 0, .6, a - Math.PI / 2); }
@@ -207,7 +207,6 @@ const Mundo = (() => {
     return {nave,
       // 0: avião simples, só papel. 1: turbinado. Os dois voam igual.
       troca(k) { qual = k; modelos.forEach(({m}, i) => m.visible = i === k); extras.visible = k === 1; riscos.forEach(r => r.m.material.color.setHex(k ? (r.l < 0 ? 0xffd23f : 0x7fe0ff) : 0xffffff)); },
-      molha(v) { modelos[qual].m.material.color.setRGB(1 - v * .42, 1 - v * .3, 1 - v * .08); }, // papel molhado escurece
       // forca: 0 apagada, 1 a toda. O fogo treme como papel de seda.
       turbo(forca, t, dt) { if (!qual) return; helices.forEach((m, i) => m.rotation.z += (6 + forca * 30) * dt * (i ? 1 : -1)); chama.visible = forca > .04; chama.scale.set(1, 1, Math.max(.01, forca * 1.9 * (1 + Math.sin(t * 47) * .1 + Math.sin(t * 31) * .08))); },
       // flexao: quanto as asas sobem. torcao: uma sobe mais que a outra. amassa: 0 liso, 1 bem amassado.

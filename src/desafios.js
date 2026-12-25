@@ -1,15 +1,15 @@
-// Os trechos especiais do voo: tubos para atravessar e nuvens de chuva para desviar. Só o desenho; as regras ficam em jogo.js.
+// Os tubos que o avião atravessa, com as tampas. Só o desenho; as regras ficam em jogo.js.
 const Desafios = Mundo && (() => {
-  const {T, COR, Pecas, caixa, bola, MAT, cena} = Mundo, {assa, basico} = Cenario, DOIS = Math.PI * 2;
+  const {T, COR, Pecas, caixa, MAT, cena} = Mundo, {assa, basico} = Cenario, DOIS = Math.PI * 2;
 
   // ---- tubos ----
   // O tubo é feito com 110 de comprimento e esticado depois. `centro` diz por onde passa o meio dele.
-  const RAIO = 4.7, NOMINAL = 110, VOLTAS = 32, FATIAS = 44;
-  const meio = u => { u = Math.max(0, Math.min(1, u)); const b = Math.min(1, u / .2, (1 - u) / .2), e = b * b * (3 - 2 * b); return [4.2 * e * Math.sin(DOIS * 2 * u), 9 - 1.9 * e * Math.sin(DOIS * 1.5 * u)]; };
+  const RAIO = 6.4, NOMINAL = 110, VOLTAS = 32, FATIAS = 44;
+  const meio = u => { u = Math.max(0, Math.min(1, u)); const b = Math.min(1, u / .2, (1 - u) / .2), e = b * b * (3 - 2 * b); return [4.2 * e * Math.sin(DOIS * 2 * u), 9.2 - 1.2 * e * Math.sin(DOIS * 1.5 * u)]; };
   const centro = (t, z) => { const [x, y] = meio((t.z - z) / t.L); return [x * t.lado, y]; };
   function casca({fora, dentro, furo, material}) {
     const P = [], N = [], C = [], Q = [], cor = new T.Color();
-    const ponto = (i, j, r) => { const u = i / FATIAS, a = j / VOLTAS * DOIS, [x, y] = meio(u), k = i < 0 ? 1 + .6 * (i / 4) ** 2 : i > FATIAS ? 1 + .25 * ((i - FATIAS) / 2) ** 2 : 1; return [x + Math.cos(a) * r * k, y + Math.sin(a) * r * k, -u * NOMINAL]; };
+    const ponto = (i, j, r) => { const u = i / FATIAS, a = j / VOLTAS * DOIS, [x, y] = meio(u), k = i < 0 ? 1 + .28 * (i / 4) ** 2 : i > FATIAS ? 1 + .15 * ((i - FATIAS) / 2) ** 2 : 1; return [x + Math.cos(a) * r * k, y + Math.sin(a) * r * k, -u * NOMINAL]; };
     const face = (q, n, c) => { cor.set(c); for (const k of [0, 1, 2, 0, 2, 3]) { P.push(...q[k].p); N.push(...n); C.push(cor.r, cor.g, cor.b); Q.push(q[k].j / VOLTAS * 9, q[k].i / FATIAS * 30, material); } };
     const cheio = (i, j) => i < 0 || i >= FATIAS || !furo(i, (j + VOLTAS) % VOLTAS), G = RAIO + .28;
     for (let i = -4; i < FATIAS + 2; i++) for (let j = 0; j < VOLTAS; j++) {
@@ -21,7 +21,7 @@ const Desafios = Mundo && (() => {
       if (!cheio(i, j - 1)) borda([i, j], [i + 1, j], [s, -c, 0]); if (!cheio(i, j + 1)) borda([i, j + 1], [i + 1, j + 1], [-s, c, 0]);
     }
     const pes = new Pecas(); // pernas até o chão
-    for (const i of [2, 14, 26, 38]) for (const l of [-1, 1]) { const [x, y] = meio((i + .5) / FATIAS); pes.por(caixa(.6, y - 1.2, .6), COR.branco, x + l * 4.75, (y - 1.2) / 2, -(i + .5) / FATIAS * NOMINAL); }
+    for (const i of [2, 14, 26, 38]) for (const l of [-1, 1]) { const [x, y] = meio((i + .5) / FATIAS); pes.por(caixa(.6, y - 1.2, .6), COR.branco, x + l * (RAIO + .05), (y - 1.2) / 2, -(i + .5) / FATIAS * NOMINAL); }
     const g = new T.BufferGeometry(); for (const [n, l] of [['position', P], ['normal', N], ['color', C], ['grao', Q]]) g.setAttribute(n, new T.BufferAttribute(new Float32Array(l), 3));
     g.setIndex(Array.from({length: P.length / 3}, (_, i) => i)); return assa(T.mergeGeometries([g, ...pes.g]));
   }
@@ -57,25 +57,5 @@ const Desafios = Mundo && (() => {
     return {g, poe(x, y, z, ang, abre) { g.position.set(x + Math.cos(ang) * R, y + Math.sin(ang) * R, z); g.rotation.z = ang; m.rotation.y = -1.6 * abre; m.scale.y = 1 - .55 * abre; }};
   }
 
-  // ---- chuva: tiras de papel caindo de uma nuvem com cara de brava ----
-  const ALTO = 17, tempo = {value: 0};
-  const gotas = (() => {
-    const l = [], N = 72; for (let i = 0; i < N; i++) { const a = i * 2.4, r = Math.sqrt((i + .5) / N), g = caixa(.038, 1.25, .03).translate(Math.cos(a) * r, 0, Math.sin(a) * r), n = g.attributes.position.count, c = new Float32Array(n * 3), f = new Float32Array(n); cor.set([0x1f6df0, 0xffffff, 0x7db4ff][i % 3]); for (let k = 0; k < n; k++) cor.toArray(c, k * 3); f.fill(Math.random()); for (const q of ['uv', 'normal']) g.deleteAttribute(q); g.setAttribute('color', new T.BufferAttribute(c, 3)); g.setAttribute('fase', new T.BufferAttribute(f, 1)); l.push(g); }
-    return T.mergeGeometries(l);
-  })();
-  const matGota = new T.MeshBasicMaterial({vertexColors: true});
-  matGota.onBeforeCompile = s => { s.uniforms.tempo = tempo; s.vertexShader = 'attribute float fase; uniform float tempo;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n transformed.y += fract(fase - tempo) * ${ALTO}.;`); };
-  const nuvem = (() => {
-    const p = new Pecas(.25), c = 0x8390a8; for (const [x, y, z, r] of [[0, 0, 0, 1], [.75, -.1, .1, .72], [-.75, -.12, 0, .7], [.35, .4, -.1, .62], [-.35, .34, .1, .6]]) p.usa(MAT.ALGODAO).por(bola(r, 12), c, x, y, z, 0, 0, 0, [1, .8, .75]);
-    p.usa(); for (const l of [-1, 1]) p.por(bola(.17, 10), COR.branco, l * .3, 0, .72, 0, 0, 0, [1, 1, .4]).por(bola(.09, 8), COR.tinta, l * .28, -.03, .79, 0, 0, 0, [1, 1, .4]).por(caixa(.34, .07, .06), COR.tinta, l * .3, .19, .78, 0, 0, l * .35);
-    return p.por(new T.TorusGeometry(.13, .035, 6, 14, Math.PI), COR.tinta, 0, -.36, .74).malha();
-  })();
-  const matPoca = new T.MeshBasicMaterial({color: 0x3f7fe0, transparent: true, opacity: .55, depthWrite: false}), matCortina = new T.MeshBasicMaterial({color: 0x6fa8ff, transparent: true, opacity: .2, depthWrite: false, side: T.DoubleSide});
-  const redonda = new T.CircleGeometry(1, 24), cortina = new T.CylinderGeometry(1, 1, ALTO, 24, 1, true);
-  function chuvisco(x, z, rx, rz) {
-    const g = new T.Group(), n = nuvem.clone(), q = new T.Mesh(gotas, matGota), p = new T.Mesh(redonda, matPoca), c = new T.Mesh(cortina, matCortina);
-    n.position.y = ALTO + .6; n.scale.set(rx * .72, rx * .62, rx * .62); q.scale.set(rx, 1, rz); q.frustumCulled = false; p.rotation.x = -Math.PI / 2; p.scale.set(rx, rz, 1); p.position.y = .14; c.scale.set(rx, 1, rz); c.position.y = ALTO / 2;
-    g.add(n, q, c, p); g.position.set(x, 0, z); g.userData = {cortina: c, nuvem: n}; cena.add(g); return g;
-  }
-  return {tubo, tampa, centro, acende, chuvisco, RAIO, chove(t) { tempo.value = t * 1.5 % 1; }};
+  return {tubo, tampa, centro, acende, RAIO};
 })();
