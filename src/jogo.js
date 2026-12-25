@@ -35,7 +35,7 @@ if (Mundo) (() => {
   const VOLTA = 88000; // depois de muitas partidas, volta ao começo do mundo. Neste passo todos os desenhos do chão se repetem.
   const H = Hardware.dados, no = h => (H[h].a === 'a' ? 'na ' : 'no ');
 
-  const av = Mundo.aviao();
+  const av = Mundo.aviao(), AVIOES = ['simples', 'turbinado', 'borboleta'];
   const S = {modo: 'inicio', ritmo: 'calmo', aviao: 1, t: 0, x: 0, y: 8, z: 0, vx: 0, vy: 0, amassa: 0, turbo: 0, tonto: 0, serie: 0, certos: 0, feitos: 0, portas: [], sobem: [], pedras: [], tubos: [], fase: 'ar', saiT: 9, voado: 0, ajuste: 1, embalo: 0, noTubo: 0, eleva: 0, rola: 0, incl: 0, inclV: 0, nariz: 0, narizV: 0, sobe: false, pose: 1, fimT: 0, ex: 0, ey: 0, energia: 0, giro: 0, giroLado: 1, treme: 0, hora: 0, festa: 0, proxima: 0};
   // Quem bate na tampa amassa e perde velocidade. Depois ela se abre, e o avião nunca fica preso.
   function tampasDo(t, voo, dt) {
@@ -54,7 +54,7 @@ if (Mundo) (() => {
     }
   }
   let vel = 13, carona = 0; // no início o avião só passeia
-  try { const g = localStorage.getItem('papelino.ritmo'); if (RITMOS[g]) S.ritmo = g; S.aviao = localStorage.getItem('papelino.aviao') === 'simples' ? 0 : 1; } catch {}
+  try { const g = localStorage.getItem('papelino.ritmo'); if (RITMOS[g]) S.ritmo = g; const a = AVIOES.indexOf(localStorage.getItem('papelino.aviao')); if (a >= 0) S.aviao = a; } catch {}
 
   const PEDRAS = { // tam: tamanho do desenho. raio: tamanho para bater.
     balao: {nome: 'do balão', tam: .62, raio: 2.1, sombra: 2}, pipa: {nome: 'da pipa', tam: .85, raio: 1.9, sombra: 1.6}, lapisao: {nome: 'do lápis', tam: 2.1, raio: .7, sombra: 1.3, alto: 11.2}
@@ -132,7 +132,7 @@ if (Mundo) (() => {
   }
   function inicio() { limpa(); S.modo = 'inicio'; S.fase = 'ar'; corpo.classList.remove('joga', 'acabou'); $('fim').hidden = $('pausa').hidden = true; $('dica').classList.remove('vem'); $('aviso').classList.remove('vem'); armaPronto = false; telaInicio(); $('bjoga').focus({preventScroll: true}); }
   // Troca de avião: ele dá uma pirueta e já aparece o outro.
-  function escolhe(k) { if (k === S.aviao) return; S.aviao = k; try { localStorage.setItem('papelino.aviao', k ? 'turbinado' : 'simples'); } catch {} Som.acorda(); Som.vira(k ? 1 : -1); if (!parado.matches) { S.giro = 1; S.giroLado = k ? -1 : 1; } telaInicio(); }
+  function escolhe(k) { k = (k + AVIOES.length) % AVIOES.length; if (k === S.aviao) return; const l = k > S.aviao ? 1 : -1; S.aviao = k; try { localStorage.setItem('papelino.aviao', AVIOES[k]); } catch {} Som.acorda(); Som.vira(l); if (!parado.matches) { S.giro = 1; S.giroLado = -l; } telaInicio(); }
   function telaInicio() {
     document.querySelectorAll('#ritmo button').forEach(b => b.setAttribute('aria-pressed', b.dataset.r === S.ritmo));
     document.querySelectorAll('#aviao button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.a === S.aviao)); av.troca(S.aviao);
@@ -312,7 +312,7 @@ if (Mundo) (() => {
     if (S.modo === 'fim' && S.fimT < 1.5) { armaPronto = false; return; } // dá tempo de ver as estrelas
     const b = Manche.botao(), [x, y] = Manche.cru();
     if (!armaPronto) { if (!b && !x && !y) armaPronto = true; segura = 0; return; }
-    if (S.modo === 'inicio') { const l = Math.abs(x) > .5 ? Math.sign(x) : 0; if (l && l !== deLado) escolhe(l > 0 ? 1 : 0); deLado = l; } // manche para os lados troca o avião
+    if (S.modo === 'inicio') { const l = Math.abs(x) > .5 ? Math.sign(x) : 0; if (l && l !== deLado) escolhe(S.aviao + l); deLado = l; } // manche para os lados troca o avião
     segura = Math.abs(y) > .5 && Math.abs(x) < .5 ? segura + dt : 0;
     if (b || segura > 1) { armaPronto = false; segura = 0; S.modo === 'pausa' ? volta() : decola(); }
   }
@@ -342,7 +342,7 @@ if (Mundo) (() => {
   $('bmanche').onclick = () => { ensinado = false; $('manche').hidden = false; telaManche(); $('bfecha').focus(); };
   $('bfecha').onclick = fechaManche; $('bensina').onclick = () => { Manche.comeca(); telaManche(); }; $('bpula').onclick = () => { Manche.pulaBotao(); ensinado = true; }; $('binverte').onclick = () => { Manche.viraVertical(); telaManche(); };
   addEventListener('keydown', e => { if (e.repeat || (e.code !== 'Escape' && e.code !== 'KeyP')) return; if (!$('manche').hidden) fechaManche(); else S.modo === 'voo' ? pausa() : volta(); });
-  addEventListener('keydown', e => { if (S.modo === 'inicio' && $('manche').hidden && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) escolhe(e.code === 'ArrowRight' ? 1 : 0); }); // setas também trocam o avião
+  addEventListener('keydown', e => { if (S.modo === 'inicio' && $('manche').hidden && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) if (!e.repeat) escolhe(S.aviao + (e.code === 'ArrowRight' ? 1 : -1)); }); // setas também trocam o avião
   document.addEventListener('visibilitychange', () => { if (document.hidden) { pausa(); Som.dorme(); } else Som.volta(); });
   addEventListener('pointerdown', () => Som.acorda()); addEventListener('keydown', () => Som.acorda());
 

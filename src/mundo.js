@@ -131,8 +131,25 @@ const Mundo = (() => {
   const REDONDA = new T.CircleGeometry(1, 24);
   function obstaculo(malha, raio) { const g = new T.Group(), s = new T.Mesh(REDONDA, sombraNave.material); s.rotation.x = -Math.PI / 2; s.scale.setScalar(raio); g.add(malha, s); g.userData = {malha, sombra: s}; cena.add(g); return g; }
 
-  // ---- os dois aviões, simples (0) e turbinado (1): folha de caderno dobrada ----
-  const folhas = [0, 1].map(jato => tela(1024, 1024, (c, w, h) => {
+  // Pintura do avião borboleta: papel rosa e lilás, com flores, corações e renda na cauda. O nariz fica embaixo na folha.
+  function borboleta(c, w, h) {
+    const m = c.createRadialGradient(w / 2, h, 60, w / 2, h, h * 1.05); m.addColorStop(0, '#fff3f9'); m.addColorStop(.45, '#ffb9da'); m.addColorStop(1, '#c79bff'); c.fillStyle = m; c.fillRect(0, 0, w, h);
+    const Y = t => h * (.95 - .9 * t), X = (u, t) => w / 2 + u * t * 457;
+    const coracao = (x, y, r, cor) => { c.save(); c.translate(x, y); c.rotate(Math.PI); c.scale(r, r); c.fillStyle = cor; c.beginPath(); c.moveTo(0, .95); c.bezierCurveTo(-1.5, -.05, -.85, -1.15, 0, -.4); c.bezierCurveTo(.85, -1.15, 1.5, -.05, 0, .95); c.fill(); c.restore(); };
+    const flor = (x, y, r, cor, meio = '#ffd23f') => { c.fillStyle = cor; for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + .3; c.beginPath(); c.arc(x + Math.cos(a) * r * .62, y + Math.sin(a) * r * .62, r * .42, 0, 7); c.fill(); } c.fillStyle = meio; c.beginPath(); c.arc(x, y, r * .36, 0, 7); c.fill(); };
+    for (const l of [-1, 1]) {
+      c.strokeStyle = '#ffffffb0'; c.lineWidth = 7; c.lineCap = 'round'; for (const u of [.3, .5, .7]) { c.beginPath(); c.moveTo(X(l * u * .5, .3), Y(.3)); c.quadraticCurveTo(X(l * u * .8, .7), Y(.7), X(l * u * 1.05, 1), Y(1)); c.stroke(); } // nervuras da asa
+      c.fillStyle = '#ee3f8e'; c.beginPath(); c.moveTo(X(l * .86, .02), Y(.02)); c.lineTo(X(l * 1.1, .02), Y(.02)); c.lineTo(X(l * 1.1, 1.05), Y(1.05)); c.lineTo(X(l * .86, 1.05), Y(1.05)); c.fill(); // barra rosa forte
+      c.fillStyle = '#fff'; for (let t = .3; t < 1; t += .085) { c.beginPath(); c.arc(X(l * .93, t), Y(t), 5 + t * 6, 0, 7); c.fill(); } // bolinhas
+      flor(X(l * .68, .82), Y(.82), 78, '#fffdfd'); coracao(X(l * .7, .56), Y(.56), 44, '#ee3f8e'); flor(X(l * .4, .9), Y(.9), 36, '#ffe27a', '#ee3f8e');
+    }
+    c.fillStyle = '#fff'; for (let i = 0; i <= 20; i++) { c.beginPath(); c.arc(i * w / 20, Y(1) - 8, 30, 0, 7); c.fill(); } c.fillStyle = '#ee3f8e'; for (let i = 0; i <= 20; i++) { c.beginPath(); c.arc(i * w / 20, Y(1) + 4, 7, 0, 7); c.fill(); } // renda na cauda
+    c.fillStyle = '#a874f0'; c.fillRect(0, 690, 290, 334); c.fillStyle = '#ffffff70'; for (let y = 700; y < h; y += 34) for (let x = 14; x < 290; x += 34) { c.beginPath(); c.arc(x + (y / 34 & 1) * 17, y, 5, 0, 7); c.fill(); } c.fillStyle = '#fff'; c.fillRect(24, 690, 14, 334); coracao(124, 800, 46, '#fff'); // dobra lilás
+    ['#ee3f8e', '#ffd23f', '#a874f0', '#fffef8'].forEach((k, i) => { c.fillStyle = k; c.fillRect(768 + i * 64, 896, 64, 128); });
+  }
+  // ---- os aviões: simples (0), turbinado (1) e borboleta (2) ----
+  const folhas = [0, 1, 2].map(jato => tela(1024, 1024, (c, w, h) => {
+    if (jato === 2) return borboleta(c, w, h);
     c.fillStyle = '#fffef8'; c.fillRect(0, 0, w, h);
     c.fillStyle = '#7fb2ee'; for (let y = 30; y < h; y += 62) c.fillRect(0, y, w, 7);
     c.fillStyle = '#ef6a6a'; c.fillRect(118, 0, 9, h);
@@ -169,6 +186,12 @@ const Mundo = (() => {
       quad((u, t) => asa(l, u, t * (1 - .3 * u), .06 + .16 * u * t), 0, .52, 0, .84, 4, 8, [.9, .925, 1], (u, t, p) => { const x = p[0] * l * .14, z = (p[2] - NARIZ) * .14; return jato ? [.03 + x * 1.05, .02 + z * .5] : [.3 + (x + z) * .7, .1 + (z - x) * .7]; }); // aba dobrada: azul com um raio, ou a pauta em outra direção
       quad((u, t) => [l * .09 * t * (1 - u), -.95 * u * t, NARIZ + COMP * t + u * t * -.35], 0, 1, 0, 1, 2, 8, [.9, .92, .98], (u, t) => jato ? tinta(0) : [.2 + u * .25, .05 + t * .9]); // quilha
       if (!jato) continue;
+      if (jato === 2) { // duas pétalas em cada asa: na ponta e atrás, como em uma borboleta
+        const cor = u => tinta(u > .7 ? 1 : u > .45 ? 3 : 0), roda = t => Math.sin(Math.PI * t) ** .6;
+        quad((u, t) => [l * (ESP * (.6 + t * .39) + u * roda(t) * .62), .17 * (.6 + t * .4) + u * roda(t) * .34, NARIZ + COMP * (.6 + t * .36) + u * roda(t) * -.12], 0, 1, 0, 1, 4, 8, [1, 1, 1], cor);
+        quad((u, t) => [l * (.35 + t * 1.75), .06 + t * .08 + u * roda(t) * .12, NARIZ + COMP * (.99 - t * t * .03) + u * roda(t) * .72], 0, 1, 0, 1, 4, 8, [1, 1, 1], u => tinta(u > .7 ? 1 : u > .45 ? 3 : 2));
+        continue;
+      }
       quad((u, t) => [l * (ESP * .985 + u * .16), .16 + u * .62 * (.45 + t * .55), NARIZ + COMP * (.8 + t * .15 + u * .06)], 0, 1, 0, 1, 1, 2, [1, 1, 1], u => tinta(u < .5 ? 0 : 1)); // ponta da asa virada para cima
       quad((u, t) => [l * (.2 + u * .3), .06 + u * .95, NARIZ + COMP * (.7 + t * .27 + u * (1 - t) * .16)], 0, 1, 0, 1, 3, 2, [1, 1, 1], u => tinta(u > .6 ? 1 : 2)); // leme
     }
@@ -179,7 +202,7 @@ const Mundo = (() => {
   }
   const matPapel = folhas.map(map => new T.MeshPhongMaterial({map, vertexColors: true, flatShading: true, side: T.DoubleSide, shininess: 4, specular: 0x111111, emissive: 0x2a2c36}));
   function aviao() {
-    const nave = new T.Group(), extras = new T.Group(), modelos = [0, 1].map(k => { const {g, base} = aviaoGeo(k), m = new T.Mesh(g, matPapel[k]); m.frustumCulled = m.visible = false; nave.add(m); return {m, base, pos: g.attributes.position}; }); let qual = 1;
+    const nave = new T.Group(), extras = new T.Group(), modelos = [0, 1, 2].map(k => { const {g, base} = aviaoGeo(k), m = new T.Mesh(g, matPapel[k]); m.frustumCulled = m.visible = false; nave.add(m); return {m, base, pos: g.attributes.position}; }); let qual = 1;
     // Turbinas de cooler, cabine e fogo de papel.
     const TX = .98, TY = .56, TZ = 1.15, corpo = new Pecas(1), pa = new Pecas(1).por(cil(.11, .11, .14, 10), COR.amar, 0, 0, 0, Math.PI / 2), fogo = [];
     for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2; pa.por(caixa(.13, .24, .03), COR.branco, Math.cos(a) * .2, Math.sin(a) * .2, 0, 0, .6, a - Math.PI / 2); }
@@ -189,13 +212,27 @@ const Mundo = (() => {
     }
     corpo.por(bola(1, 16), 0x2f7dff, 0, .13, -.75, .1, 0, 0, [.2, .24, .72]).por(bola(1, 10), 0xd9ecff, -.07, .29, -.95, .1, 0, 0, [.05, .05, .24]);
     const helices = [-1, 1].map(l => { const m = pa.malha(); m.position.set(l * TX, TY, TZ - .5); extras.add(m); return m; }), chama = new T.Mesh(T.mergeGeometries(fogo), new T.MeshBasicMaterial({vertexColors: true, side: T.DoubleSide, fog: false})); chama.position.z = TZ + .6;
-    extras.add(corpo.malha(), chama); nave.add(extras); cena.add(nave);
+    extras.add(corpo.malha(), chama);
+    // Borboleta: duas flores que giram, laço de fita na cauda, antenas e um rastro cor-de-rosa.
+    const flores = new T.Group(), ROSA = 0xf0458f, LILAS = 0xa874f0, FX = 1.02, FY = .5, FZ = 1.25, petala = new Pecas(1).usa(CARTOLINA), fita = new Pecas(1).usa(TECIDO), brilhos = [];
+    for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; petala.por(bola(1, 9), i % 2 ? 0xff8fc0 : 0xffd3e6, Math.cos(a) * .31, Math.sin(a) * .31, 0, .25, 0, a, [.24, .17, .05]); } petala.usa(PLASTICO).por(bola(.19, 10), COR.amar, 0, 0, 0, 0, 0, 0, [1, 1, .8]);
+    for (const l of [-1, 1]) {
+      fita.usa(TECIDO).por(bola(1, 14), ROSA, l * .42, .62, 1.72, 0, 0, l * .42, [.42, .25, .16]).por(bola(1, 12), 0xc92a70, l * .46, .63, 1.8, 0, 0, l * .42, [.24, .12, .12]).por(caixa(.17, .62, .04), ROSA, l * .22, .3, 1.98, .5, 0, l * .42); // laço
+      fita.usa(PLASTICO).por(cil(.022, .03, .95, 6), LILAS, l * .2, .42, -2.15, -.75, 0, l * -.4).por(bola(.085, 8), COR.amar, l * .4, .76, -2.47).por(cil(.045, .06, .5, 8), 0xffd3e6, l * FX, FY - .3, FZ - .02); // antenas e hastes
+      for (const [cor, r, k] of [[ROSA, .13, .6], [0xff9ccb, .09, .85], [0xfff0f8, .05, 1]]) brilhos.push(new Pecas().por(cil(.01, r, k, 9, true), cor, l * FX, FY, k / 2 + (1 - k) * .02, Math.PI / 2).g[0]);
+    }
+    fita.por(bola(.15, 10), 0xffd3e6, 0, .6, 1.76).por(bola(1, 16), 0xff7fb8, 0, .13, -.75, .1, 0, 0, [.2, .24, .72]).por(bola(1, 10), 0xffffff, -.07, .29, -.95, .1, 0, 0, [.05, .05, .24]);
+    const viva = comTextura(new T.MeshPhongMaterial({vertexColors: true, shininess: 20, specular: 0x222222, emissive: 0x66405a})); // cor viva mesmo na sombra: no voo, a flor é vista por trás
+    const giros = [-1, 1].map(l => { const m = petala.malha(viva); m.position.set(l * FX, FY, FZ); flores.add(m); return m; }), rosada = new T.Mesh(T.mergeGeometries(brilhos), chama.material); rosada.position.z = FZ + .08;
+    flores.add(fita.malha(viva), rosada);
+    const enfeites = [null, {g: extras, helices, chama, gira: 1}, {g: flores, helices: giros, chama: rosada, gira: .3}], RISCO = [[0xffffff, 0xffffff], [0xffd23f, 0x7fe0ff], [0xff8fc0, 0xd9b8ff]];
+    nave.add(extras, flores); cena.add(nave);
     const chao = (x, y, z) => Math.sin(x * 5.3 + z * 3.1) * Math.sin(z * 4.7 - x * 2.2) + .6 * Math.sin(x * 9.1 - z * 6.3);
     return {nave,
-      // 0: avião simples, só papel. 1: turbinado. Os dois voam igual.
-      troca(k) { qual = k; modelos.forEach(({m}, i) => m.visible = i === k); extras.visible = k === 1; riscos.forEach(r => r.m.material.color.setHex(k ? (r.l < 0 ? 0xffd23f : 0x7fe0ff) : 0xffffff)); },
+      // 0: simples, só papel. 1: turbinado. 2: borboleta. Todos voam igual.
+      troca(k) { qual = k; modelos.forEach(({m}, i) => m.visible = i === k); enfeites.forEach((e, i) => { if (e) e.g.visible = i === k; }); riscos.forEach(r => r.m.material.color.setHex(RISCO[k][r.l < 0 ? 0 : 1])); },
       // forca: 0 apagada, 1 a toda. O fogo treme como papel de seda.
-      turbo(forca, t, dt) { if (!qual) return; helices.forEach((m, i) => m.rotation.z += (6 + forca * 30) * dt * (i ? 1 : -1)); chama.visible = forca > .04; chama.scale.set(1, 1, Math.max(.01, forca * 1.9 * (1 + Math.sin(t * 47) * .1 + Math.sin(t * 31) * .08))); },
+      turbo(forca, t, dt) { if (!qual) return; const {helices, chama, gira} = enfeites[qual]; helices.forEach((m, i) => m.rotation.z += (6 + forca * 30) * gira * dt * (i ? 1 : -1)); chama.visible = forca > .04; chama.scale.set(1, 1, Math.max(.01, forca * 1.9 * (1 + Math.sin(t * 47) * .1 + Math.sin(t * 31) * .08))); },
       // flexao: quanto as asas sobem. torcao: uma sobe mais que a outra. amassa: 0 liso, 1 bem amassado.
       dobra(flexao, torcao, amassa) {
         const {pos, base} = modelos[qual], a = pos.array;
